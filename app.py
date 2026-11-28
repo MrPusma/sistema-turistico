@@ -323,7 +323,6 @@ def detalle_destino(id_destino):
 
         imagenes = cursor.fetchall()
 
-        # ENVIAR INFORMACIÓN A LA PLANTILLA
         return render_template(
             "destino_detalle.html",
             destino=destino,
@@ -964,10 +963,7 @@ def admin():
 
         ultimos_destinos = cursor.fetchall()
 
-        # =====================================
         # OBTENER TODAS LAS FOTOGRAFÍAS
-        # =====================================
-
         cursor.execute("""
             SELECT
                 id_imagen,
@@ -1050,7 +1046,6 @@ def eliminar_destino(id_destino):
     try:
         cursor = conexion.cursor()
 
-        # COMPROBAR QUE EL DESTINO EXISTE
         cursor.execute("""
             SELECT id_destino, nombre
             FROM destinos
@@ -1063,31 +1058,26 @@ def eliminar_destino(id_destino):
             flash("El destino que intentas eliminar no existe.")
             return redirect(url_for("admin") + "#alertas")
 
-        # ELIMINAR FAVORITOS RELACIONADOS
         cursor.execute("""
             DELETE FROM favoritos
             WHERE id_destino = %s
         """, (id_destino,))
 
-        # ELIMINAR VISITAS RELACIONADAS
         cursor.execute("""
             DELETE FROM visitas
             WHERE id_destino = %s
         """, (id_destino,))
 
-        # ELIMINAR VALORACIONES RELACIONADAS
         cursor.execute("""
             DELETE FROM valoraciones
             WHERE id_destino = %s
         """, (id_destino,))
 
-        # ELIMINAR FOTOGRAFÍAS RELACIONADAS
         cursor.execute("""
             DELETE FROM imagenes_destino
             WHERE id_destino = %s
         """, (id_destino,))
 
-        # ELIMINAR EL DESTINO
         cursor.execute("""
             DELETE FROM destinos
             WHERE id_destino = %s
@@ -1112,6 +1102,76 @@ def eliminar_destino(id_destino):
         conexion.close()
 
     return redirect(url_for("admin") + "#alertas")
+
+
+# =====================================
+# ACTUALIZAR FOTOGRAFÍA PRINCIPAL
+# =====================================
+
+@app.route(
+    "/admin/destino/<int:id_destino>/imagen",
+    methods=["POST"]
+)
+@admin_requerido
+def actualizar_imagen_principal(id_destino):
+
+    url_imagen = request.form.get("imagen", "").strip()
+
+    if not url_imagen:
+        flash("Debes ingresar la URL de la fotografía.")
+        return redirect(url_for("admin") + "#galeria")
+
+    if not url_imagen.startswith(("https://", "http://")):
+        flash("La URL debe comenzar con https:// o http://.")
+        return redirect(url_for("admin") + "#galeria")
+
+    if len(url_imagen) > 500:
+        flash("La URL no puede superar los 500 caracteres.")
+        return redirect(url_for("admin") + "#galeria")
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("admin") + "#galeria")
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT id_destino
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        if not cursor.fetchone():
+            flash("El destino seleccionado no existe.")
+            return redirect(url_for("admin") + "#galeria")
+
+        cursor.execute("""
+            UPDATE destinos
+            SET imagen = %s
+            WHERE id_destino = %s
+        """, (url_imagen, id_destino))
+
+        conexion.commit()
+
+        flash("¡Fotografía principal actualizada correctamente!")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al actualizar fotografía principal:", error)
+        flash("No se pudo actualizar la fotografía principal.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    return redirect(url_for("admin") + "#galeria")
 
 
 # =====================================
@@ -1149,7 +1209,6 @@ def agregar_imagen():
     try:
         cursor = conexion.cursor()
 
-        # COMPROBAR QUE EL DESTINO EXISTE
         cursor.execute("""
             SELECT id_destino
             FROM destinos
@@ -1160,7 +1219,6 @@ def agregar_imagen():
             flash("El destino seleccionado no existe.")
             return redirect(url_for("admin") + "#galeria")
 
-        # GUARDAR LA FOTOGRAFÍA
         cursor.execute("""
             INSERT INTO imagenes_destino
             (id_destino, url_imagen, descripcion)

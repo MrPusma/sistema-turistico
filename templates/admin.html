@@ -309,6 +309,50 @@
             background: #a31919;
         }
 
+        /* FOTOGRAFÍA PRINCIPAL */
+
+        .fotografia-principal-admin {
+            border-top: 1px solid #dce5e1;
+            margin-top: 25px;
+            padding-top: 20px;
+        }
+
+        .fotografia-principal-admin h4 {
+            color: #087f5b;
+            margin-bottom: 15px;
+            font-size: 17px;
+        }
+
+        .vista-previa-principal {
+            max-width: 420px;
+            margin: 15px 0;
+            border: 1px solid #dce5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .vista-previa-principal img {
+            width: 100%;
+            height: 230px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .vista-previa-principal p {
+            padding: 12px;
+            color: #52645e;
+            font-size: 13px;
+        }
+
+        .btn-guardar-principal {
+            background: #087f5b;
+        }
+
+        .btn-guardar-principal:hover {
+            background: #066747;
+        }
+
         footer {
             background: #173d39;
             color: white;
@@ -321,6 +365,10 @@
             .contenedor {
                 margin: 20px;
                 padding: 18px;
+            }
+
+            .vista-previa-principal {
+                max-width: 100%;
             }
         }
     </style>
@@ -605,9 +653,9 @@
         <h2>📸 Administrar fotografías de destinos</h2>
 
         <div class="nota">
-            Desde aquí puedes agregar fotografías a cada destino.
-            Utiliza una dirección web pública de una imagen.
-            La fotografía principal del destino no se modifica.
+            Desde aquí puedes configurar la fotografía principal de cada
+            destino y administrar fotografías adicionales de su galería.
+            Utiliza direcciones web públicas de imágenes.
         </div>
 
         {% if destinos %}
@@ -622,9 +670,69 @@
                         📍 {{ destino.ubicacion }}
                     </p>
 
+                    <!-- CONFIGURAR FOTOGRAFÍA PRINCIPAL -->
+
+                    <div class="fotografia-principal-admin">
+
+                        <h4>Fotografía principal del destino</h4>
+
+                        {% if destino.imagen %}
+
+                            <div class="vista-previa-principal">
+
+                                <img
+                                    src="{{ destino.imagen }}"
+                                    alt="{{ destino.nombre }}"
+                                    loading="lazy"
+                                >
+
+                                <p>
+                                    Fotografía principal actual
+                                </p>
+
+                            </div>
+
+                        {% else %}
+
+                            <p class="sin-datos">
+                                Este destino todavía no tiene fotografía principal.
+                            </p>
+
+                        {% endif %}
+
+                        <form
+                            action="{{ url_for('actualizar_imagen_principal', id_destino=destino.id_destino) }}"
+                            method="POST"
+                        >
+
+                            <label>
+                                Nueva URL de la fotografía principal
+                            </label>
+
+                            <input
+                                type="url"
+                                name="imagen"
+                                placeholder="https://ejemplo.com/fotografia.jpg"
+                                maxlength="500"
+                                required
+                            >
+
+                            <button
+                                type="submit"
+                                class="btn-guardar-principal"
+                            >
+                                📸 Guardar fotografía principal
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                    <!-- ADMINISTRAR FOTOGRAFÍAS ADICIONALES -->
+
                     <div class="galeria-admin">
 
-                        <h4>Agregar fotografía</h4>
+                        <h4>Agregar fotografía adicional</h4>
 
                         <form
                             action="{{ url_for('agregar_imagen') }}"
@@ -664,7 +772,7 @@
 
                         <hr class="separador">
 
-                        <h4>Fotografías registradas</h4>
+                        <h4>Fotografías adicionales registradas</h4>
 
                         {% set fotos = imagenes_por_destino.get(destino.id_destino, []) %}
 
@@ -710,7 +818,7 @@
                         {% else %}
 
                             <p class="sin-datos">
-                                Este destino todavía no tiene fotografías.
+                                Este destino todavía no tiene fotografías adicionales.
                             </p>
 
                         {% endif %}

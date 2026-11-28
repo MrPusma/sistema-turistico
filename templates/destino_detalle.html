@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ destino.nombre }} | Turismo Perú</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f7f6;
+            color: #263b3a;
+        }
+
+        header {
+            background: #126b62;
+            color: white;
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .contenedor {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .tarjeta {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .imagen {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .sin-imagen {
+            height: 300px;
+            background: linear-gradient(135deg, #126b62, #75bca4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 80px;
+        }
+
+        .informacion {
+            padding: 35px;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin-bottom: 18px;
+        }
+
+        .informacion p {
+            line-height: 1.7;
+            color: #526562;
+            margin-bottom: 15px;
+        }
+
+        .estado {
+            display: inline-block;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 13px;
+            margin: 10px 0 20px;
+        }
+
+        .disponible {
+            background: #d9f5e3;
+            color: #176b37;
+        }
+
+        .precaucion {
+            background: #fff0c2;
+            color: #805600;
+        }
+
+        .clausurado {
+            background: #ffe0e0;
+            color: #a32121;
+        }
+
+        .aviso {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0 25px;
+            line-height: 1.7;
+        }
+
+        .aviso-precaucion {
+            background: #fff7df;
+            border-left: 5px solid #e0a000;
+            color: #765000;
+        }
+
+        .aviso-clausurado {
+            background: #fff0f0;
+            border-left: 5px solid #c62828;
+            color: #8b2020;
+        }
+
+        /* GALERÍA DE IMÁGENES */
+
+        .galeria {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .galeria h2 {
+            color: #126b62;
+            margin-bottom: 10px;
+        }
+
+        .descripcion-galeria {
+            color: #71817d;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .galeria-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .foto-galeria {
+            overflow: hidden;
+            border-radius: 12px;
+            background: #f0f8f6;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .foto-galeria img {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+
+        .foto-galeria img:hover {
+            transform: scale(1.05);
+        }
+
+        .foto-descripcion {
+            padding: 12px;
+            color: #526562;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .galeria-vacia {
+            background: #f0f8f6;
+            padding: 30px;
+            text-align: center;
+            border-radius: 10px;
+            color: #71817d;
+            line-height: 1.7;
+        }
+
+        /* VISOR DE IMÁGENES */
+
+        .visor {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+        }
+
+        .visor.activo {
+            display: flex;
+        }
+
+        .visor img {
+            max-width: 90%;
+            max-height: 85vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .cerrar-visor {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 35px;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        /* VALORACIONES */
+
+        .valoraciones {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        .valoraciones h2 {
+            color: #126b62;
+            margin-bottom: 20px;
+        }
+
+        .resumen {
+            background: #f0f8f6;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .estrellas {
+            color: #e5a000;
+            font-size: 25px;
+            letter-spacing: 3px;
+        }
+
+        .promedio {
+            font-size: 28px;
+            font-weight: bold;
+            color: #126b62;
+        }
+
+        .formulario-valoracion {
+            border-top: 1px solid #ddd;
+            padding-top: 25px;
+            margin-top: 25px;
+        }
+
+        .formulario-valoracion label {
+            display: block;
+            font-weight: bold;
+            margin: 15px 0 8px;
+        }
+
+        .formulario-valoracion select,
+        .formulario-valoracion textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd8d5;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            font-size: 15px;
+        }
+
+        .formulario-valoracion textarea {
+            resize: vertical;
+            min-height: 110px;
+        }
+
+        .btn-valorar {
+            background: #126b62;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 18px;
+        }
+
+        .btn-valorar:hover {
+            background: #0d514b;
+        }
+
+        .mensaje {
+            background: #e7f5ed;
+            color: #176b37;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .valoracion-item {
+            border-bottom: 1px solid #e5e5e5;
+            padding: 20px 0;
+        }
+
+        .valoracion-item:last-child {
+            border-bottom: none;
+        }
+
+        .valoracion-item h3 {
+            color: #126b62;
+            margin-bottom: 8px;
+        }
+
+        .valoracion-item p {
+            color: #526562;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .fecha {
+            color: #87928f;
+            font-size: 13px;
+        }
+
+        .volver {
+            display: inline-block;
+            margin: 25px 0;
+            color: #126b62;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        footer {
+            background: #173d39;
+            color: white;
+            text-align: center;
+            padding: 22px;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 700px) {
+            .galeria-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .imagen {
+                height: 250px;
+            }
+
+            .informacion {
+                padding: 22px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .valoraciones,
+            .galeria {
+                padding: 22px;
+            }
+
+            .galeria-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .foto-galeria img {
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>Turismo Perú</h2>
+        <a href="/destinos">Volver al catálogo</a>
+    </header>
+
+    <main class="contenedor">
+
+        <!-- INFORMACIÓN DEL DESTINO -->
+
+        <article class="tarjeta">
+
+            {% if destino.imagen %}
+                <img
+                    class="imagen"
+                    src="{{ destino.imagen }}"
+                    alt="{{ destino.nombre }}"
+                >
+            {% else %}
+                <div class="sin-imagen">🌎</div>
+            {% endif %}
+
+            <section class="informacion">
+
+                <h1>{{ destino.nombre }}</h1>
+
+                <p>📍 <strong>Ubicación:</strong> {{ destino.ubicacion }}</p>
+
+                <p>
+                    <strong>Categoría:</strong>
+                    {{ destino.categoria or 'No especificada' }}
+                </p>
+
+                <p>
+                    <strong>Descripción:</strong><br>
+                    {{ destino.descripcion or 'Sin descripción disponible.' }}
+                </p>
+
+                {% if destino.estado == 'disponible' %}
+
+                    <span class="estado disponible">
+                        ✓ DESTINO DISPONIBLE
+                    </span>
+
+                    <p>
+                        Este destino figura como disponible en el sistema.
+                        Antes de viajar, confirma las condiciones actuales
+                        con las autoridades correspondientes.
+                    </p>
+
+                {% elif destino.estado == 'precaucion' %}
+
+                    <span class="estado precaucion">
+                        ⚠ DESTINO CON PRECAUCIÓN
+                    </span>
+
+                    <div class="aviso aviso-precaucion">
+                        <h3>Advertencia: {{ destino.tipo_alerta }}</h3>
+                        <p>{{ destino.mensaje_alerta }}</p>
+                    </div>
+
+                    <p>
+                        Se recomienda consultar las indicaciones de las
+                        autoridades antes de planificar una visita.
+                    </p>
+
+                {% elif destino.estado == 'clausurado' %}
+
+                    <span class="estado clausurado">
+                        ✕ DESTINO CLAUSURADO
+                    </span>
+
+                    <div class="aviso aviso-clausurado">
+                        <h3>Motivo: {{ destino.tipo_alerta }}</h3>
+                        <p>{{ destino.mensaje_alerta }}</p>
+                        <strong>
+                            No se debe ingresar mientras se mantenga
+                            esta clausura.
+                        </strong>
+                    </div>
+
+                {% endif %}
+
+            </section>
+
+        </article>
+
+        <!-- GALERÍA DE IMÁGENES -->
+
+        <section class="galeria">
+
+            <h2>📸 Galería de fotografías</h2>
+
+            <p class="descripcion-galeria">
+                Descubre más imágenes de {{ destino.nombre }}.
+            </p>
+
+            {% if imagenes %}
+
+                <div class="galeria-grid">
+
+                    {% for imagen in imagenes %}
+
+                        <article class="foto-galeria">
+
+                            <img
+                                src="{{ imagen.url_imagen }}"
+                                alt="{{ imagen.descripcion or destino.nombre }}"
+                                onclick="abrirVisor(this.src)"
+                                loading="lazy"
+                            >
+
+                            {% if imagen.descripcion %}
+                                <p class="foto-descripcion">
+                                    {{ imagen.descripcion }}
+                                </p>
+                            {% endif %}
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="galeria-vacia">
+                    <h3>🌄 Próximamente más fotografías</h3>
+                    <p>
+                        Todavía no se han agregado imágenes a la galería
+                        de este destino.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <!-- VISOR DE IMÁGENES -->
+
+        <div class="visor" id="visor" onclick="cerrarVisor()">
+
+            <button
+                type="button"
+                class="cerrar-visor"
+                onclick="cerrarVisor()"
+                aria-label="Cerrar imagen"
+            >
+                &times;
+            </button>
+
+            <img id="imagenAmpliada" src="" alt="Fotografía ampliada">
+
+        </div>
+
+        <!-- SECCIÓN DE VALORACIONES -->
+
+        <section class="valoraciones">
+
+            <h2>⭐ Valoraciones de los visitantes</h2>
+
+            <div class="resumen">
+
+                {% if total_valoraciones > 0 %}
+
+                    <div class="estrellas">
+                        {% for numero in range(1, 6) %}
+                            {% if numero <= promedio|round(0, 'floor') %}
+                                ★
+                            {% else %}
+                                ☆
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <p>
+                        <span class="promedio">
+                            {{ "%.1f"|format(promedio) }}
+                        </span>
+                        / 5
+                    </p>
+
+                    <p>
+                        Basado en {{ total_valoraciones }}
+                        valoración(es).
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        Este destino todavía no tiene valoraciones.
+                        ¡Sé el primero en compartir tu opinión!
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+            <!-- FORMULARIO PARA VALORAR -->
+
+            {% if session.get('id_usuario') %}
+
+                {% if not ya_valoro %}
+
+                    <div class="formulario-valoracion">
+
+                        <h3>Comparte tu experiencia</h3>
+
+                        <form
+                            action="{{ url_for('agregar_valoracion', id_destino=destino.id_destino) }}"
+                            method="POST"
+                        >
+
+                            <label for="puntuacion">
+                                ¿Cuántas estrellas le das?
+                            </label>
+
+                            <select
+                                name="puntuacion"
+                                id="puntuacion"
+                                required
+                            >
+                                <option value="">Selecciona una puntuación</option>
+                                <option value="5">★★★★★ - Excelente</option>
+                                <option value="4">★★★★ - Muy bueno</option>
+                                <option value="3">★★★ - Bueno</option>
+                                <option value="2">★★ - Regular</option>
+                                <option value="1">★ - Malo</option>
+                            </select>
+
+                            <label for="comentario">
+                                Tu comentario (opcional)
+                            </label>
+
+                            <textarea
+                                name="comentario"
+                                id="comentario"
+                                maxlength="1000"
+                                placeholder="Cuéntanos qué te pareció este destino..."
+                            ></textarea>
+
+                            <button
+                                type="submit"
+                                class="btn-valorar"
+                            >
+                                Enviar valoración
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="mensaje">
+                        ✓ Ya has valorado este destino. ¡Gracias por compartir tu opinión!
+                    </div>
+
+                {% endif %}
+
+            {% else %}
+
+                <div class="mensaje">
+                    Para valorar este destino debes iniciar sesión.
+                    <a href="{{ url_for('login') }}">Iniciar sesión</a>
+                </div>
+
+            {% endif %}
+
+            <!-- LISTA DE COMENTARIOS -->
+
+            <div class="formulario-valoracion">
+
+                <h3>Opiniones de los visitantes</h3>
+
+                {% if valoraciones %}
+
+                    {% for valoracion in valoraciones %}
+
+                        <div class="valoracion-item">
+
+                            <h3>{{ valoracion.nombre }}</h3>
+
+                            <div class="estrellas">
+                                {% for numero in range(1, 6) %}
+                                    {% if numero <= valoracion.puntuacion %}
+                                        ★
+                                    {% else %}
+                                        ☆
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+
+                            {% if valoracion.comentario %}
+                                <p>{{ valoracion.comentario }}</p>
+                            {% else %}
+                                <p>El visitante no dejó un comentario.</p>
+                            {% endif %}
+
+                            <span class="fecha">
+                                {{ valoracion.fecha_valoracion }}
+                            </span>
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>
+                        Todavía no hay opiniones para este destino.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        <a href="/destinos" class="volver">
+            ← Regresar a todos los destinos
+        </a>
+
+    </main>
+
+    <footer>
+        <p>© 2026 Turismo Perú - Todos los derechos reservados</p>
+    </footer>
+
+    <script>
+        function abrirVisor(url) {
+            const visor = document.getElementById("visor");
+            const imagen = document.getElementById("imagenAmpliada");
+
+            imagen.src = url;
+            visor.classList.add("activo");
+        }
+
+        function cerrarVisor() {
+            const visor = document.getElementById("visor");
+            const imagen = document.getElementById("imagenAmpliada");
+
+            visor.classList.remove("activo");
+            imagen.src = "";
+        }
+
+        document.addEventListener("keydown", function(evento) {
+            if (evento.key === "Escape") {
+                cerrarVisor();
+            }
+        });
+    </script>
+
+</body>
+</html>

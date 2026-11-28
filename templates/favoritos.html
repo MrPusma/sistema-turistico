@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis favoritos | Turismo Perú</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6f4;
+            color: #26352d;
+        }
+
+        header {
+            background: #176b45;
+            color: white;
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+        }
+
+        main {
+            max-width: 1150px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+        }
+
+        .descripcion {
+            color: #66756b;
+            margin-bottom: 30px;
+        }
+
+        .contenedor-destinos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        .tarjeta {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .tarjeta img {
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+        }
+
+        .contenido {
+            padding: 20px;
+        }
+
+        .contenido h2 {
+            margin-bottom: 10px;
+            color: #176b45;
+        }
+
+        .contenido p {
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .botones {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .botones a,
+        .botones button {
+            padding: 11px;
+            border: none;
+            border-radius: 7px;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .ver {
+            background: #176b45;
+            color: white;
+        }
+
+        .eliminar {
+            background: #ffe4e4;
+            color: #b42318;
+        }
+
+        .vacio {
+            background: white;
+            padding: 35px;
+            text-align: center;
+            border-radius: 12px;
+        }
+
+        .vacio a {
+            display: inline-block;
+            margin-top: 18px;
+            background: #176b45;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #66756b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>🇵🇪 Turismo Perú</h2>
+
+        <nav>
+            <a href="{{ url_for('inicio') }}">Inicio</a>
+            <a href="{{ url_for('destinos') }}">Destinos</a>
+            <a href="{{ url_for('favoritos') }}">Mis favoritos</a>
+            <a href="{{ url_for('logout') }}">Cerrar sesión</a>
+        </nav>
+    </header>
+
+    <main>
+        <h1>❤️ Mis destinos favoritos</h1>
+
+        <p class="descripcion">
+            Aquí encontrarás todos los destinos turísticos que has guardado.
+        </p>
+
+        {% if destinos %}
+
+            <section class="contenedor-destinos">
+
+                {% for destino in destinos %}
+
+                    <article class="tarjeta">
+
+                        {% if destino.imagen %}
+                            <img src="{{ destino.imagen }}" alt="{{ destino.nombre }}">
+                        {% endif %}
+
+                        <div class="contenido">
+
+                            <h2>{{ destino.nombre }}</h2>
+
+                            <p>📍 {{ destino.ubicacion }}</p>
+
+                            <p>
+                                {{ destino.descripcion or 'Sin descripción disponible.' }}
+                            </p>
+
+                            <div class="botones">
+
+                                <a class="ver"
+                                   href="{{ url_for('detalle_destino', id_destino=destino.id_destino) }}">
+                                    Ver destino
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('eliminar_favorito', id_destino=destino.id_destino) }}">
+
+                                    <input type="hidden" name="origen" value="favoritos">
+
+                                    <button class="eliminar" type="submit" style="width: 100%;">
+                                        ❤️ Quitar de favoritos
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </section>
+
+        {% else %}
+
+            <section class="vacio">
+                <h2>Aún no tienes favoritos</h2>
+
+                <p>Explora nuestros destinos turísticos y guarda los que más te gusten.</p>
+
+                <a href="{{ url_for('destinos') }}">Explorar destinos</a>
+            </section>
+
+        {% endif %}
+
+    </main>
+
+    <footer>
+        <p>© 2026 Turismo Perú | Explora y descubre nuestro país</p>
+    </footer>
+
+</body>
+</html>

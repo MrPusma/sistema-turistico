@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Administrativo - Turismo Perú</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f4;
+            color: #263b36;
+        }
+
+        header {
+            background: #087f5b;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .menu-admin {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .menu-admin a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 16px;
+            border: 1px solid white;
+            border-radius: 7px;
+        }
+
+        .menu-admin a:hover {
+            background: white;
+            color: #087f5b;
+        }
+
+        .contenedor {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px #00000015;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #087f5b;
+        }
+
+        .seccion {
+            margin-bottom: 40px;
+        }
+
+        .dashboard-intro {
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .estadisticas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin-bottom: 35px;
+        }
+
+        .tarjeta {
+            padding: 22px;
+            border-radius: 10px;
+            background: #e8f4f0;
+            border-left: 5px solid #087f5b;
+        }
+
+        .tarjeta h3 {
+            font-size: 15px;
+            margin-bottom: 12px;
+            color: #52645e;
+        }
+
+        .numero {
+            font-size: 32px;
+            font-weight: bold;
+            color: #087f5b;
+        }
+
+        .tarjeta.precaucion-card {
+            background: #fef3c7;
+            border-left-color: #d97706;
+        }
+
+        .tarjeta.precaucion-card .numero {
+            color: #92400e;
+        }
+
+        .tarjeta.clausurado-card {
+            background: #fee2e2;
+            border-left-color: #dc2626;
+        }
+
+        .tarjeta.clausurado-card .numero {
+            color: #b91c1c;
+        }
+
+        .tabla-contenedor {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e1e8e4;
+        }
+
+        th {
+            background: #e8f4f0;
+            color: #087f5b;
+        }
+
+        tr:hover {
+            background: #f7faf8;
+        }
+
+        label {
+            display: block;
+            margin: 15px 0 7px;
+            font-weight: bold;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 13px;
+            background: #087f5b;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #066747;
+        }
+
+        .mensaje {
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #d1fae5;
+            border-radius: 7px;
+        }
+
+        .destino-admin {
+            border: 1px solid #dce5e1;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            background: #fafdfb;
+        }
+
+        .destino-admin h3 {
+            margin-bottom: 10px;
+        }
+
+        .ubicacion {
+            color: #657775;
+            margin-bottom: 15px;
+        }
+
+        .estado {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .disponible {
+            background: #d1fae5;
+            color: #087f5b;
+        }
+
+        .precaucion {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .clausurado {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .separador {
+            border: none;
+            border-top: 1px solid #e1e8e4;
+            margin: 35px 0;
+        }
+
+        .nota {
+            background: #e8f4f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .sin-datos {
+            padding: 20px;
+            background: #f1f5f4;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        /* BOTÓN PARA ELIMINAR DESTINOS */
+
+        .btn-eliminar-destino {
+            background: #c62828;
+            margin-top: 15px;
+        }
+
+        .btn-eliminar-destino:hover {
+            background: #991b1b;
+        }
+
+        /* GALERÍA ADMINISTRATIVA */
+
+        .galeria-admin {
+            border-top: 1px solid #dce5e1;
+            margin-top: 25px;
+            padding-top: 20px;
+        }
+
+        .galeria-admin h4 {
+            color: #087f5b;
+            margin-bottom: 12px;
+            font-size: 17px;
+        }
+
+        .imagenes-admin {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin-top: 18px;
+        }
+
+        .imagen-admin {
+            border: 1px solid #dce5e1;
+            border-radius: 9px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .imagen-admin img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .imagen-admin p {
+            padding: 10px;
+            font-size: 13px;
+            color: #52645e;
+            overflow-wrap: anywhere;
+        }
+
+        .btn-eliminar {
+            background: #c62828;
+            margin: 0;
+            border-radius: 0;
+        }
+
+        .btn-eliminar:hover {
+            background: #a31919;
+        }
+
+        footer {
+            background: #173d39;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 35px;
+        }
+
+        @media (max-width: 650px) {
+            .contenedor {
+                margin: 20px;
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Panel de Administración</h1>
+    <p>Sistema Turístico del Perú</p>
+
+    <nav class="menu-admin">
+        <a href="/">Inicio</a>
+        <a href="/destinos">Ver destinos</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#registrar">Registrar destino</a>
+        <a href="#alertas">Administrar alertas</a>
+        <a href="#galeria">Administrar fotografías</a>
+        <a href="/logout">Cerrar sesión</a>
+    </nav>
+</header>
+
+<main class="contenedor">
+
+    {% with mensajes = get_flashed_messages() %}
+        {% for mensaje in mensajes %}
+            <p class="mensaje">{{ mensaje }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- DASHBOARD -->
+
+    <section class="seccion" id="dashboard">
+
+        <h2>Resumen general</h2>
+
+        <p class="dashboard-intro">
+            Bienvenido al panel administrativo. Aquí puedes consultar
+            el estado general del sistema turístico y gestionar sus destinos.
+        </p>
+
+        <div class="estadisticas">
+
+            <div class="tarjeta">
+                <h3>Total de destinos</h3>
+                <p class="numero">{{ estadisticas.total_destinos }}</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Destinos disponibles</h3>
+                <p class="numero">{{ estadisticas.disponibles }}</p>
+            </div>
+
+            <div class="tarjeta precaucion-card">
+                <h3>En precaución</h3>
+                <p class="numero">{{ estadisticas.precaucion }}</p>
+            </div>
+
+            <div class="tarjeta clausurado-card">
+                <h3>Clausurados</h3>
+                <p class="numero">{{ estadisticas.clausurados }}</p>
+            </div>
+
+            <div class="tarjeta">
+                <h3>Usuarios registrados</h3>
+                <p class="numero">{{ estadisticas.total_usuarios }}</p>
+            </div>
+
+        </div>
+
+        <hr class="separador">
+
+        <h2>Últimos destinos registrados</h2>
+
+        {% if ultimos_destinos %}
+
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Ubicación</th>
+                            <th>Estado</th>
+                            <th>Fecha de registro</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for destino in ultimos_destinos %}
+                            <tr>
+                                <td>{{ destino.nombre }}</td>
+                                <td>{{ destino.ubicacion }}</td>
+                                <td>
+                                    <span class="estado {{ destino.estado }}">
+                                        {{ destino.estado|upper }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if destino.fecha_registro %}
+                                        {{ destino.fecha_registro.strftime('%d/%m/%Y') }}
+                                    {% else %}
+                                        Sin fecha
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="sin-datos">
+                Todavía no hay destinos registrados.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+    <hr class="separador">
+
+    <!-- REGISTRAR DESTINOS -->
+
+    <section class="seccion" id="registrar">
+
+        <h2>Registrar nuevo destino</h2>
+
+        <form action="/admin" method="POST">
+
+            <input type="hidden" name="accion" value="registrar">
+
+            <label>Nombre del destino</label>
+            <input type="text" name="nombre"
+                   placeholder="Ejemplo: Laguna 69" required>
+
+            <label>Descripción</label>
+            <textarea name="descripcion"
+                      placeholder="Describe el destino turístico"></textarea>
+
+            <label>Ubicación</label>
+            <input type="text" name="ubicacion"
+                   placeholder="Ejemplo: Áncash, Perú" required>
+
+            <label>Categoría</label>
+            <select name="categoria">
+                <option value="">Seleccionar categoría</option>
+                <option>Arqueológico</option>
+                <option>Playa</option>
+                <option>Naturaleza</option>
+                <option>Cultural</option>
+                <option>Aventura</option>
+            </select>
+
+            <label>URL de la imagen principal</label>
+            <input type="url" name="imagen"
+                   placeholder="https://ejemplo.com/imagen.jpg">
+
+            <button type="submit">Registrar destino</button>
+
+        </form>
+
+    </section>
+
+    <hr class="separador">
+
+    <!-- ADMINISTRAR ESTADOS Y ELIMINAR DESTINOS -->
+
+    <section class="seccion" id="alertas">
+
+        <h2>Administrar alertas y estados</h2>
+
+        <div class="nota">
+            <strong>Importante:</strong>
+            Selecciona un destino para modificar su estado.
+            Si existe una situación de riesgo, escribe una advertencia
+            clara para los visitantes.
+        </div>
+
+        {% if destinos %}
+
+            {% for destino in destinos %}
+
+                <article class="destino-admin">
+
+                    <h3>{{ destino.nombre }}</h3>
+
+                    <p class="ubicacion">📍 {{ destino.ubicacion }}</p>
+
+                    {% if destino.estado == 'disponible' %}
+                        <span class="estado disponible">DISPONIBLE</span>
+                    {% elif destino.estado == 'precaucion' %}
+                        <span class="estado precaucion">PRECAUCIÓN</span>
+                    {% elif destino.estado == 'clausurado' %}
+                        <span class="estado clausurado">CLAUSURADO</span>
+                    {% endif %}
+
+                    <!-- FORMULARIO PARA ACTUALIZAR ESTADO -->
+
+                    <form action="/admin" method="POST">
+
+                        <input type="hidden" name="accion" value="actualizar">
+                        <input type="hidden" name="id_destino"
+                               value="{{ destino.id_destino }}">
+
+                        <label>Estado del destino</label>
+
+                        <select name="estado" required>
+                            <option value="disponible"
+                                {% if destino.estado == 'disponible' %}selected{% endif %}>
+                                Disponible
+                            </option>
+
+                            <option value="precaucion"
+                                {% if destino.estado == 'precaucion' %}selected{% endif %}>
+                                Precaución
+                            </option>
+
+                            <option value="clausurado"
+                                {% if destino.estado == 'clausurado' %}selected{% endif %}>
+                                Clausurado
+                            </option>
+                        </select>
+
+                        <label>Motivo de la alerta</label>
+
+                        <select name="tipo_alerta">
+                            <option value="">Seleccionar motivo</option>
+
+                            {% for alerta in alertas %}
+                                <option value="{{ alerta }}"
+                                    {% if destino.tipo_alerta == alerta %}selected{% endif %}>
+                                    {{ alerta }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <label>Mensaje de advertencia</label>
+
+                        <textarea name="mensaje_alerta"
+                            placeholder="Escribe el mensaje de advertencia">{{ destino.mensaje_alerta or '' }}</textarea>
+
+                        <button type="submit">Guardar cambios</button>
+
+                    </form>
+
+                    <!-- FORMULARIO PARA ELIMINAR DESTINO -->
+
+                    <form
+                        action="{{ url_for('eliminar_destino', id_destino=destino.id_destino) }}"
+                        method="POST"
+                        onsubmit="return confirm('¿Estás seguro de eliminar este destino? También se eliminarán sus fotografías, favoritos, visitas y valoraciones. Esta acción no se puede deshacer.');"
+                    >
+
+                        <button
+                            type="submit"
+                            class="btn-eliminar-destino"
+                        >
+                            🗑️ Eliminar destino
+                        </button>
+
+                    </form>
+
+                </article>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="sin-datos">Aún no hay destinos registrados.</p>
+
+        {% endif %}
+
+    </section>
+
+    <hr class="separador">
+
+    <!-- ADMINISTRAR GALERÍAS -->
+
+    <section class="seccion" id="galeria">
+
+        <h2>📸 Administrar fotografías de destinos</h2>
+
+        <div class="nota">
+            Desde aquí puedes agregar fotografías a cada destino.
+            Utiliza una dirección web pública de una imagen.
+            La fotografía principal del destino no se modifica.
+        </div>
+
+        {% if destinos %}
+
+            {% for destino in destinos %}
+
+                <article class="destino-admin">
+
+                    <h3>{{ destino.nombre }}</h3>
+
+                    <p class="ubicacion">
+                        📍 {{ destino.ubicacion }}
+                    </p>
+
+                    <div class="galeria-admin">
+
+                        <h4>Agregar fotografía</h4>
+
+                        <form
+                            action="{{ url_for('agregar_imagen') }}"
+                            method="POST"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="id_destino"
+                                value="{{ destino.id_destino }}"
+                            >
+
+                            <label>URL de la fotografía</label>
+
+                            <input
+                                type="url"
+                                name="url_imagen"
+                                placeholder="https://ejemplo.com/fotografia.jpg"
+                                maxlength="500"
+                                required
+                            >
+
+                            <label>Descripción de la fotografía</label>
+
+                            <input
+                                type="text"
+                                name="descripcion"
+                                placeholder="Ejemplo: Vista panorámica del destino"
+                                maxlength="255"
+                            >
+
+                            <button type="submit">
+                                Agregar fotografía
+                            </button>
+
+                        </form>
+
+                        <hr class="separador">
+
+                        <h4>Fotografías registradas</h4>
+
+                        {% set fotos = imagenes_por_destino.get(destino.id_destino, []) %}
+
+                        {% if fotos %}
+
+                            <div class="imagenes-admin">
+
+                                {% for imagen in fotos %}
+
+                                    <div class="imagen-admin">
+
+                                        <img
+                                            src="{{ imagen.url_imagen }}"
+                                            alt="{{ imagen.descripcion or destino.nombre }}"
+                                            loading="lazy"
+                                        >
+
+                                        <p>
+                                            {{ imagen.descripcion or 'Sin descripción' }}
+                                        </p>
+
+                                        <form
+                                            action="{{ url_for('eliminar_imagen', id_imagen=imagen.id_imagen) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('¿Seguro que deseas eliminar esta fotografía?');"
+                                        >
+
+                                            <button
+                                                type="submit"
+                                                class="btn-eliminar"
+                                            >
+                                                Eliminar fotografía
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <p class="sin-datos">
+                                Este destino todavía no tiene fotografías.
+                            </p>
+
+                        {% endif %}
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="sin-datos">
+                Primero debes registrar un destino.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 Turismo Perú - Panel de Administración</p>
+</footer>
+
+</body>
+</html>

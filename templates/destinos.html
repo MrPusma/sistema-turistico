@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destinos turísticos | Turismo Perú</title>
+
+    <!-- LEAFLET: ESTILOS DEL MAPA -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f7f6;
+            color: #263b3a;
+        }
+
+        header {
+            background: #126b62;
+            color: white;
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        /* NAVEGACIÓN */
+        .navegacion {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+        }
+
+        .portada {
+            background: linear-gradient(120deg, #126b62, #39a58c);
+            color: white;
+            padding: 65px 8%;
+            text-align: center;
+        }
+
+        .portada h1 {
+            font-size: 38px;
+            margin-bottom: 15px;
+        }
+
+        .portada p {
+            font-size: 17px;
+        }
+
+        .contenedor {
+            padding: 50px 8%;
+        }
+
+        .contenedor h2 {
+            margin-bottom: 25px;
+            font-size: 27px;
+        }
+
+        /* MAPA GENERAL */
+
+        .seccion-mapa {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 40px;
+        }
+
+        .seccion-mapa h3 {
+            color: #126b62;
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .descripcion-mapa {
+            color: #657775;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        #mapa-destinos {
+            width: 100%;
+            height: 450px;
+            border-radius: 12px;
+            z-index: 1;
+        }
+
+        .contador-mapa {
+            margin-top: 15px;
+            color: #657775;
+            font-size: 14px;
+        }
+
+        .popup-destino {
+            min-width: 160px;
+        }
+
+        .popup-destino strong {
+            display: block;
+            color: #126b62;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .popup-destino p {
+            margin-bottom: 10px;
+            color: #657775;
+        }
+
+        .popup-destino a {
+            display: inline-block;
+            background: #126b62;
+            color: white;
+            padding: 8px 12px;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        /* BUSCADOR Y FILTROS */
+
+        .panel-filtros {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 35px;
+        }
+
+        .panel-filtros h3 {
+            color: #126b62;
+            margin-bottom: 20px;
+            font-size: 21px;
+        }
+
+        .formulario-filtros {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .formulario-filtros input,
+        .formulario-filtros select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5d3;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #263b3a;
+        }
+
+        .formulario-filtros input:focus,
+        .formulario-filtros select:focus {
+            outline: none;
+            border-color: #126b62;
+        }
+
+        .botones-filtro {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-buscar,
+        .btn-limpiar {
+            padding: 13px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+        }
+
+        .btn-buscar {
+            background: #126b62;
+            color: white;
+        }
+
+        .btn-buscar:hover {
+            background: #0d5049;
+        }
+
+        .btn-limpiar {
+            background: #e8efed;
+            color: #263b3a;
+        }
+
+        .btn-limpiar:hover {
+            background: #d5e3df;
+        }
+
+        .cantidad-resultados {
+            color: #657775;
+            margin-bottom: 20px;
+        }
+
+        /* TARJETAS */
+
+        .tarjetas {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 25px;
+        }
+
+        .tarjeta {
+            background: white;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s;
+        }
+
+        .tarjeta:hover {
+            transform: translateY(-6px);
+        }
+
+        .imagen {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .sin-imagen {
+            height: 210px;
+            background: linear-gradient(135deg, #126b62, #75bca4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 55px;
+        }
+
+        .informacion {
+            padding: 22px;
+        }
+
+        .informacion h3 {
+            font-size: 21px;
+            margin-bottom: 12px;
+        }
+
+        .informacion p {
+            color: #657775;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .categoria {
+            display: inline-block;
+            background: #e1f3ed;
+            color: #126b62;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            margin: 5px 0 15px;
+        }
+
+        .estado {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .disponible {
+            background: #d9f5e3;
+            color: #176b37;
+        }
+
+        .precaucion {
+            background: #fff0c2;
+            color: #805600;
+        }
+
+        .clausurado {
+            background: #ffe0e0;
+            color: #a32121;
+        }
+
+        .aviso {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0 15px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .aviso-precaucion {
+            background: #fff7df;
+            border-left: 4px solid #e0a000;
+            color: #765000;
+        }
+
+        .aviso-clausurado {
+            background: #fff0f0;
+            border-left: 4px solid #c62828;
+            color: #8b2020;
+        }
+
+        .boton {
+            display: block;
+            background: #126b62;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .boton:hover {
+            background: #0d5049;
+        }
+
+        /* BOTONES DE FAVORITOS */
+
+        .boton-favorito {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            border: 2px solid #126b62;
+            border-radius: 8px;
+            background: white;
+            color: #126b62;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .boton-favorito:hover {
+            background: #e1f3ed;
+        }
+
+        .boton-clausurado {
+            display: block;
+            background: #a32121;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .enlace-detalle {
+            display: block;
+            text-align: center;
+            color: #126b62;
+            font-weight: bold;
+            text-decoration: none;
+            padding: 8px;
+        }
+
+        .sin-resultados {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 14px;
+            text-align: center;
+            color: #657775;
+        }
+
+        .sin-resultados h3 {
+            color: #126b62;
+            margin-bottom: 12px;
+        }
+
+        .volver {
+            display: inline-block;
+            margin-top: 35px;
+            color: #126b62;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        footer {
+            background: #173d39;
+            color: white;
+            text-align: center;
+            padding: 22px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .portada h1 {
+                font-size: 30px;
+            }
+
+            header {
+                padding: 18px 5%;
+            }
+
+            .navegacion {
+                gap: 12px;
+                font-size: 13px;
+            }
+
+            .contenedor {
+                padding: 35px 5%;
+            }
+
+            #mapa-destinos {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>Turismo Perú</h2>
+
+        <nav class="navegacion">
+            <a href="/">Inicio</a>
+
+            {% if session.get('id_usuario') %}
+                <a href="{{ url_for('favoritos') }}">❤️ Mis favoritos</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Iniciar sesión</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <section class="portada">
+        <h1>Descubre el Perú</h1>
+        <p>Explora lugares maravillosos y vive nuevas experiencias.</p>
+    </section>
+
+    <main class="contenedor">
+
+        <h2>Destinos turísticos destacados</h2>
+
+        <!-- MAPA GENERAL DE DESTINOS -->
+
+        <section class="seccion-mapa">
+
+            <h3>🗺️ Mapa turístico del Perú</h3>
+
+            <p class="descripcion-mapa">
+                Explora nuestros destinos turísticos. Selecciona un marcador
+                para conocer más información sobre cada lugar.
+            </p>
+
+            <div id="mapa-destinos"></div>
+
+            <p class="contador-mapa">
+                Destinos ubicados en el mapa:
+                <strong>{{ destinos_mapa|length }}</strong>
+            </p>
+
+        </section>
+
+        <!-- BUSCADOR Y FILTROS -->
+
+        <section class="panel-filtros">
+
+            <h3>🔎 Buscar y filtrar destinos</h3>
+
+            <form method="GET" action="{{ url_for('destinos') }}">
+
+                <div class="formulario-filtros">
+
+                    <input
+                        type="text"
+                        name="buscar"
+                        placeholder="Nombre, descripción o ubicación..."
+                        value="{{ buscar }}"
+                    >
+
+                    <select name="ubicacion">
+                        <option value="">Todas las ubicaciones</option>
+
+                        {% for lugar in ubicaciones %}
+                            <option
+                                value="{{ lugar.ubicacion }}"
+                                {% if ubicacion_seleccionada == lugar.ubicacion %}selected{% endif %}
+                            >
+                                {{ lugar.ubicacion }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="categoria">
+                        <option value="">Todas las categorías</option>
+
+                        {% for cat in categorias %}
+                            <option
+                                value="{{ cat.categoria }}"
+                                {% if categoria_seleccionada == cat.categoria %}selected{% endif %}
+                            >
+                                {{ cat.categoria }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <select name="estado">
+                        <option value="">Todos los estados</option>
+
+                        <option value="disponible"
+                            {% if estado_seleccionado == 'disponible' %}selected{% endif %}>
+                            Disponible
+                        </option>
+
+                        <option value="precaucion"
+                            {% if estado_seleccionado == 'precaucion' %}selected{% endif %}>
+                            Precaución
+                        </option>
+
+                        <option value="clausurado"
+                            {% if estado_seleccionado == 'clausurado' %}selected{% endif %}>
+                            Clausurado
+                        </option>
+                    </select>
+
+                    <div class="botones-filtro">
+
+                        <button type="submit" class="btn-buscar">
+                            Buscar
+                        </button>
+
+                        <a href="{{ url_for('destinos') }}" class="btn-limpiar">
+                            Limpiar filtros
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <p class="cantidad-resultados">
+            Se encontraron <strong>{{ destinos|length }}</strong> destinos.
+        </p>
+
+        <!-- LISTADO DE DESTINOS -->
+
+        {% if destinos %}
+
+            <div class="tarjetas">
+
+                {% for destino in destinos %}
+
+                    <article class="tarjeta">
+
+                        {% if destino.imagen %}
+
+                            <img class="imagen"
+                                 src="{{ destino.imagen }}"
+                                 alt="{{ destino.nombre }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+
+                            <div class="sin-imagen" style="display:none;">
+                                🌎
+                            </div>
+
+                        {% else %}
+
+                            <div class="sin-imagen">
+                                🌎
+                            </div>
+
+                        {% endif %}
+
+                        <div class="informacion">
+
+                            <h3>{{ destino.nombre }}</h3>
+
+                            <p>{{ destino.descripcion }}</p>
+
+                            <p>📍 {{ destino.ubicacion }}</p>
+
+                            <span class="categoria">
+                                {{ destino.categoria or 'Sin categoría' }}
+                            </span>
+
+                            {% if destino.estado == 'disponible' %}
+
+                                <br>
+
+                                <span class="estado disponible">
+                                    ✓ DISPONIBLE
+                                </span>
+
+                                <a href="{{ url_for('detalle_destino', id_destino=destino.id_destino) }}"
+                                   class="boton">
+                                    Ver destino
+                                </a>
+
+                            {% elif destino.estado == 'precaucion' %}
+
+                                <br>
+
+                                <span class="estado precaucion">
+                                    ⚠ PRECAUCIÓN
+                                </span>
+
+                                <div class="aviso aviso-precaucion">
+                                    <strong>{{ destino.tipo_alerta or 'Aviso importante' }}</strong>
+                                    <p>{{ destino.mensaje_alerta or 'Se recomienda tomar precauciones antes de visitar este destino.' }}</p>
+                                </div>
+
+                                <a href="{{ url_for('detalle_destino', id_destino=destino.id_destino) }}"
+                                   class="boton">
+                                    Consultar destino
+                                </a>
+
+                            {% elif destino.estado == 'clausurado' %}
+
+                                <br>
+
+                                <span class="estado clausurado">
+                                    ✕ CLAUSURADO
+                                </span>
+
+                                <div class="aviso aviso-clausurado">
+                                    <strong>Motivo: {{ destino.tipo_alerta or 'Aviso oficial' }}</strong>
+                                    <p>{{ destino.mensaje_alerta or 'Este destino se encuentra temporalmente clausurado.' }}</p>
+                                </div>
+
+                                <span class="boton-clausurado">
+                                    Clausurado por {{ destino.tipo_alerta or 'aviso oficial' }}
+                                </span>
+
+                                <a href="{{ url_for('detalle_destino', id_destino=destino.id_destino) }}"
+                                   class="enlace-detalle">
+                                    Consultar aviso completo
+                                </a>
+
+                            {% endif %}
+
+                            <!-- SISTEMA DE FAVORITOS -->
+
+                            {% if session.get('id_usuario') %}
+
+                                {% if destino.id_destino in favoritos_ids %}
+
+                                    <form method="POST"
+                                          action="{{ url_for('eliminar_favorito', id_destino=destino.id_destino) }}">
+
+                                        <input type="hidden"
+                                               name="origen"
+                                               value="destinos">
+
+                                        <button type="submit" class="boton-favorito">
+                                            ❤️ Quitar de favoritos
+                                        </button>
+
+                                    </form>
+
+                                {% else %}
+
+                                    <form method="POST"
+                                          action="{{ url_for('agregar_favorito', id_destino=destino.id_destino) }}">
+
+                                        <input type="hidden"
+                                               name="origen"
+                                               value="destinos">
+
+                                        <button type="submit" class="boton-favorito">
+                                            ♡ Agregar a favoritos
+                                        </button>
+
+                                    </form>
+
+                                {% endif %}
+
+                            {% else %}
+
+                                <a href="{{ url_for('login') }}"
+                                   class="enlace-detalle">
+                                    Inicia sesión para guardar favoritos
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="sin-resultados">
+                <h3>No encontramos destinos con esos filtros.</h3>
+                <p>Prueba otra búsqueda o limpia los filtros para ver todos los destinos.</p>
+            </div>
+
+        {% endif %}
+
+        <a href="/" class="volver">← Volver al inicio</a>
+
+    </main>
+
+    <footer>
+        <p>© 2026 Turismo Perú - Todos los derechos reservados</p>
+    </footer>
+
+    <!-- LEAFLET: MOTOR DEL MAPA -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- DATOS DE LOS DESTINOS -->
+    <script id="datos-destinos" type="application/json">
+        {{ destinos_mapa | tojson }}
+    </script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // 1. Comprobar que Leaflet esté disponible
+        if (typeof L === 'undefined') {
+            console.error('Error: Leaflet no se ha cargado.');
+            return;
+        }
+
+        // 2. Buscar el contenedor que YA existe en el HTML
+        const contenedor = document.getElementById('mapa-destinos');
+
+        if (!contenedor) {
+            console.error('Error: No existe el contenedor mapa-destinos.');
+            return;
+        }
+
+        // 3. Leer los destinos enviados desde Flask
+        const elementoDatos = document.getElementById('datos-destinos');
+
+        if (!elementoDatos) {
+            console.error('Error: No se encontraron los datos de destinos.');
+            return;
+        }
+
+        let destinosMapa;
+
+        try {
+            destinosMapa = JSON.parse(elementoDatos.textContent);
+        } catch (error) {
+            console.error('Error al interpretar los destinos:', error);
+            return;
+        }
+
+        if (!Array.isArray(destinosMapa)) {
+            console.error('Los datos de destinos no tienen el formato esperado.');
+            return;
+        }
+
+        // 4. Crear el mapa centrado en Perú
+        const mapa = L.map(contenedor).setView([-9.19, -75.015], 5);
+
+        // 5. Agregar OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(mapa);
+
+        // 6. Crear los marcadores
+        const posiciones = [];
+
+        destinosMapa.forEach(function(destino) {
+
+            const latitud = Number(destino.latitud);
+            const longitud = Number(destino.longitud);
+
+            if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) {
+                console.warn('Coordenadas inválidas:', destino.nombre);
+                return;
+            }
+
+            const marcador = L.marker([latitud, longitud]).addTo(mapa);
+
+            // Contenido del marcador
+            const contenido = document.createElement('div');
+            contenido.className = 'popup-destino';
+
+            const nombre = document.createElement('strong');
+            nombre.textContent = destino.nombre;
+
+            const ubicacion = document.createElement('p');
+            ubicacion.textContent = '📍 ' + destino.ubicacion;
+
+            const enlace = document.createElement('a');
+            enlace.href = '/destino/' + encodeURIComponent(destino.id_destino);
+            enlace.textContent = 'Ver destino';
+
+            contenido.appendChild(nombre);
+            contenido.appendChild(ubicacion);
+            contenido.appendChild(enlace);
+
+            marcador.bindPopup(contenido);
+
+            posiciones.push([latitud, longitud]);
+        });
+
+        // 7. Mostrar todos los destinos en el mapa
+        if (posiciones.length > 0) {
+            mapa.fitBounds(posiciones, {
+                padding: [35, 35],
+                maxZoom: 7
+            });
+        }
+
+        console.log('Mapa turístico cargado correctamente.');
+        console.log('Destinos encontrados:', posiciones.length);
+
+    });
+    </script>
+
+</body>
+</html>

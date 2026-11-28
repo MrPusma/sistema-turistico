@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión - Sistema Turístico</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eaf5f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .contenedor {
+            background: white;
+            width: 90%;
+            max-width: 420px;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #176b58;
+        }
+
+        p {
+            text-align: center;
+            color: #666;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 7px;
+            background: #176b58;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #10513f;
+        }
+
+        .mensaje {
+            background: #eaf5f2;
+            padding: 10px;
+            border-radius: 7px;
+            color: #176b58;
+            text-align: center;
+        }
+
+        .enlace {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        a {
+            color: #176b58;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>Iniciar sesión</h1>
+        <p>Bienvenido al Sistema Turístico del Perú</p>
+
+        {% with mensajes = get_flashed_messages() %}
+            {% for mensaje in mensajes %}
+                <div class="mensaje">{{ mensaje }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="/login" method="POST">
+
+            <input
+                type="email"
+                name="correo"
+                placeholder="Correo electrónico"
+                required
+            >
+
+            <input
+                type="password"
+                name="contrasena"
+                placeholder="Contraseña"
+                required
+            >
+
+            <button type="submit">Ingresar</button>
+
+        </form>
+
+        <div class="enlace">
+            ¿No tienes cuenta?
+            <a href="/registro">Regístrate aquí</a>
+        </div>
+
+        <div class="enlace">
+            <a href="/">Volver al inicio</a>
+        </div>
+
+    </div>
+
+</body>
+</html>

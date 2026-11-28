@@ -1,0 +1,1242 @@
+import os
+
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, flash, session, abort
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+from functools import wraps
+from dotenv import load_dotenv
+
+from conexion import obtener_conexion
+
+
+# =====================================
+# CONFIGURACIÓN DE LA APLICACIÓN
+# =====================================
+
+load_dotenv()
+
+app = Flask(__name__)
+
+app.secret_key = os.getenv("SECRET_KEY")
+
+if not app.secret_key:
+    raise RuntimeError(
+        "No se ha configurado la variable SECRET_KEY en el archivo .env"
+    )
+
+
+# =====================================
+# ESTADOS Y TIPOS DE ALERTA
+# =====================================
+
+ESTADOS_VALIDOS = [
+    "disponible",
+    "precaucion",
+    "clausurado"
+]
+
+ALERTAS_VALIDAS = [
+    "Lluvias intensas",
+    "Huaicos",
+    "Inundaciones y desbordes",
+    "Sismos",
+    "Oleajes anómalos",
+    "Incendios forestales",
+    "Heladas y friaje",
+    "Actividad volcánica",
+    "Deslizamientos",
+    "Otros"
+]
+
+
+# =====================================
+# PROTECCIÓN DE RUTAS
+# =====================================
+
+def usuario_requerido(funcion):
+    @wraps(funcion)
+    def decorador(*args, **kwargs):
+        if "id_usuario" not in session:
+            flash("Debes iniciar sesión primero.")
+            return redirect(url_for("login"))
+
+        return funcion(*args, **kwargs)
+
+    return decorador
+
+
+def admin_requerido(funcion):
+    @wraps(funcion)
+    def decorador(*args, **kwargs):
+        if "id_usuario" not in session:
+            flash("Debes iniciar sesión primero.")
+            return redirect(url_for("login"))
+
+        if session.get("rol") != "admin":
+            flash("No tienes permiso para acceder al panel administrativo.")
+            return redirect(url_for("inicio"))
+
+        return funcion(*args, **kwargs)
+
+    return decorador
+
+
+# =====================================
+# PÁGINA PRINCIPAL
+# =====================================
+
+@app.route("/")
+def inicio():
+    return render_template("index.html")
+
+
+# =====================================
+# CATÁLOGO Y BUSCADOR DE DESTINOS
+# =====================================
+
+@app.route("/destinos")
+def destinos():
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        return "Error al conectar con la base de datos."
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        busqueda = request.args.get("buscar", "").strip()
+        ubicacion = request.args.get("ubicacion", "").strip()
+        categoria = request.args.get("categoria", "").strip()
+        estado = request.args.get("estado", "").strip()
+
+        consulta = """
+            SELECT *
+            FROM destinos
+            WHERE 1 = 1
+        """
+
+        parametros = []
+
+        if busqueda:
+            consulta += """
+                AND (
+                    nombre LIKE %s
+                    OR descripcion LIKE %s
+                    OR ubicacion LIKE %s
+                )
+            """
+
+            termino = f"%{busqueda}%"
+
+            parametros.extend([
+                termino,
+                termino,
+                termino
+            ])
+
+        if ubicacion:
+            consulta += " AND ubicacion = %s"
+            parametros.append(ubicacion)
+
+        if categoria:
+            consulta += " AND categoria = %s"
+            parametros.append(categoria)
+
+        if estado in ESTADOS_VALIDOS:
+            consulta += " AND estado = %s"
+            parametros.append(estado)
+
+        consulta += " ORDER BY nombre ASC"
+
+        cursor.execute(consulta, parametros)
+        lista_destinos = cursor.fetchall()
+
+        # DESTINOS PARA EL MAPA GENERAL
+        cursor.execute("""
+            SELECT
+                id_destino,
+                nombre,
+                ubicacion,
+                latitud,
+                longitud,
+                estado
+            FROM destinos
+            WHERE latitud IS NOT NULL
+            AND longitud IS NOT NULL
+            ORDER BY nombre ASC
+        """)
+
+        destinos_mapa = cursor.fetchall()
+
+        # CONVERTIR COORDENADAS DECIMAL A FLOAT
+        for destino_mapa in destinos_mapa:
+            destino_mapa["latitud"] = float(destino_mapa["latitud"])
+            destino_mapa["longitud"] = float(destino_mapa["longitud"])
+
+        # UBICACIONES PARA LOS FILTROS
+        cursor.execute("""
+            SELECT DISTINCT ubicacion
+            FROM destinos
+            WHERE ubicacion IS NOT NULL
+            AND ubicacion != ''
+            ORDER BY ubicacion ASC
+        """)
+
+        ubicaciones = cursor.fetchall()
+
+        # CATEGORÍAS PARA LOS FILTROS
+        cursor.execute("""
+            SELECT DISTINCT categoria
+            FROM destinos
+            WHERE categoria IS NOT NULL
+            AND categoria != ''
+            ORDER BY categoria ASC
+        """)
+
+        categorias = cursor.fetchall()
+
+        # OBTENER LOS FAVORITOS DEL USUARIO
+        favoritos_ids = []
+
+        if "id_usuario" in session:
+            cursor.execute("""
+                SELECT id_destino
+                FROM favoritos
+                WHERE id_usuario = %s
+            """, (session["id_usuario"],))
+
+            favoritos_ids = [
+                fila["id_destino"]
+                for fila in cursor.fetchall()
+            ]
+
+        return render_template(
+            "destinos.html",
+            destinos=lista_destinos,
+            destinos_mapa=destinos_mapa,
+            ubicaciones=ubicaciones,
+            categorias=categorias,
+            buscar=busqueda,
+            ubicacion_seleccionada=ubicacion,
+            categoria_seleccionada=categoria,
+            estado_seleccionado=estado,
+            favoritos_ids=favoritos_ids
+        )
+
+    except Exception as error:
+        print("Error al consultar destinos:", error)
+        return "Error al consultar los destinos."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+
+# =====================================
+# DETALLE INDIVIDUAL DE UN DESTINO
+# =====================================
+
+@app.route("/destino/<int:id_destino>")
+def detalle_destino(id_destino):
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        return "Error al conectar con la base de datos."
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        # OBTENER INFORMACIÓN DEL DESTINO
+        cursor.execute("""
+            SELECT *
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        destino = cursor.fetchone()
+
+        if not destino:
+            abort(404)
+
+        # OBTENER PROMEDIO Y TOTAL DE VALORACIONES
+        cursor.execute("""
+            SELECT
+                COALESCE(AVG(puntuacion), 0) AS promedio,
+                COUNT(*) AS total
+            FROM valoraciones
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        resumen = cursor.fetchone()
+
+        # OBTENER VALORACIONES Y NOMBRES DE USUARIOS
+        cursor.execute("""
+            SELECT
+                v.puntuacion,
+                v.comentario,
+                v.fecha_valoracion,
+                u.nombre
+            FROM valoraciones v
+            INNER JOIN usuarios u
+                ON v.id_usuario = u.id_usuario
+            WHERE v.id_destino = %s
+            ORDER BY v.fecha_valoracion DESC
+        """, (id_destino,))
+
+        valoraciones = cursor.fetchall()
+
+        # COMPROBAR SI EL USUARIO YA VALORÓ ESTE DESTINO
+        ya_valoro = False
+
+        if "id_usuario" in session:
+            cursor.execute("""
+                SELECT id_valoracion
+                FROM valoraciones
+                WHERE id_usuario = %s
+                AND id_destino = %s
+            """, (session["id_usuario"], id_destino))
+
+            ya_valoro = cursor.fetchone() is not None
+
+        # GALERÍA DE IMÁGENES
+        cursor.execute("""
+            SELECT
+                id_imagen,
+                id_destino,
+                url_imagen,
+                descripcion,
+                fecha_registro
+            FROM imagenes_destino
+            WHERE id_destino = %s
+            ORDER BY id_imagen ASC
+        """, (id_destino,))
+
+        imagenes = cursor.fetchall()
+
+        # ENVIAR INFORMACIÓN A LA PLANTILLA
+        return render_template(
+            "destino_detalle.html",
+            destino=destino,
+            promedio=float(resumen["promedio"]),
+            total_valoraciones=resumen["total"],
+            valoraciones=valoraciones,
+            ya_valoro=ya_valoro,
+            imagenes=imagenes
+        )
+
+    except Exception as error:
+        if getattr(error, "code", None) == 404:
+            raise
+
+        print("Error al consultar el destino:", error)
+        return "Error al consultar el destino."
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+
+# =====================================
+# REGISTRAR VALORACIÓN DE UN DESTINO
+# =====================================
+
+@app.route(
+    "/destino/<int:id_destino>/valorar",
+    methods=["POST"]
+)
+@usuario_requerido
+def agregar_valoracion(id_destino):
+
+    puntuacion = request.form.get("puntuacion", type=int)
+    comentario = request.form.get("comentario", "").strip()
+
+    if puntuacion is None or puntuacion < 1 or puntuacion > 5:
+        flash("Selecciona una puntuación válida del 1 al 5.")
+        return redirect(url_for(
+            "detalle_destino",
+            id_destino=id_destino
+        ))
+
+    if len(comentario) > 1000:
+        flash("El comentario no puede superar los 1000 caracteres.")
+        return redirect(url_for(
+            "detalle_destino",
+            id_destino=id_destino
+        ))
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for(
+            "detalle_destino",
+            id_destino=id_destino
+        ))
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT id_destino
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        if not cursor.fetchone():
+            flash("El destino seleccionado no existe.")
+            return redirect(url_for("destinos"))
+
+        cursor.execute("""
+            SELECT id_valoracion
+            FROM valoraciones
+            WHERE id_usuario = %s
+            AND id_destino = %s
+        """, (session["id_usuario"], id_destino))
+
+        if cursor.fetchone():
+            flash("Ya has valorado este destino.")
+
+        else:
+            cursor.execute("""
+                INSERT INTO valoraciones
+                (id_usuario, id_destino, puntuacion, comentario)
+                VALUES (%s, %s, %s, %s)
+            """, (
+                session["id_usuario"],
+                id_destino,
+                puntuacion,
+                comentario if comentario else None
+            ))
+
+            conexion.commit()
+
+            flash("¡Tu valoración se guardó correctamente!")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al registrar valoración:", error)
+        flash("No se pudo guardar tu valoración.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    return redirect(url_for(
+        "detalle_destino",
+        id_destino=id_destino
+    ))
+
+
+# =====================================
+# REGISTRO DE USUARIOS
+# =====================================
+
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+
+    if request.method == "POST":
+
+        nombre = request.form.get("nombre", "").strip()
+        correo = request.form.get("correo", "").strip().lower()
+        contrasena = request.form.get("contrasena", "")
+
+        if not nombre or not correo or not contrasena:
+            flash("Todos los campos son obligatorios.")
+            return redirect(url_for("registro"))
+
+        if len(contrasena) < 8:
+            flash("La contraseña debe tener al menos 8 caracteres.")
+            return redirect(url_for("registro"))
+
+        contrasena_segura = generate_password_hash(contrasena)
+
+        conexion = obtener_conexion()
+
+        if not conexion:
+            flash("No se pudo conectar con MySQL.")
+            return redirect(url_for("registro"))
+
+        cursor = None
+
+        try:
+            cursor = conexion.cursor()
+
+            consulta = """
+                INSERT INTO usuarios
+                (nombre, correo, contrasena, rol)
+                VALUES (%s, %s, %s, 'usuario')
+            """
+
+            cursor.execute(
+                consulta,
+                (nombre, correo, contrasena_segura)
+            )
+
+            conexion.commit()
+
+            flash("¡Cuenta creada correctamente! Ahora inicia sesión.")
+            return redirect(url_for("login"))
+
+        except Exception as error:
+            conexion.rollback()
+            print("Error al registrar usuario:", error)
+            flash("No se pudo registrar. Comprueba si el correo ya existe.")
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            conexion.close()
+
+        return redirect(url_for("registro"))
+
+    return render_template("registro.html")
+
+
+# =====================================
+# INICIO DE SESIÓN
+# =====================================
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "POST":
+
+        correo = request.form.get("correo", "").strip().lower()
+        contrasena = request.form.get("contrasena", "")
+
+        conexion = obtener_conexion()
+
+        if not conexion:
+            flash("No se pudo conectar con MySQL.")
+            return redirect(url_for("login"))
+
+        cursor = None
+
+        try:
+            cursor = conexion.cursor(dictionary=True)
+
+            consulta = """
+                SELECT id_usuario, nombre, correo, contrasena, rol
+                FROM usuarios
+                WHERE correo = %s
+            """
+
+            cursor.execute(consulta, (correo,))
+            usuario = cursor.fetchone()
+
+            if usuario and check_password_hash(
+                usuario["contrasena"], contrasena
+            ):
+
+                session.clear()
+
+                session["id_usuario"] = usuario["id_usuario"]
+                session["nombre"] = usuario["nombre"]
+                session["rol"] = usuario["rol"]
+
+                flash("¡Bienvenido, " + usuario["nombre"] + "!")
+
+                if usuario["rol"] == "admin":
+                    return redirect(url_for("admin"))
+
+                return redirect(url_for("inicio"))
+
+            flash("Correo o contraseña incorrectos.")
+
+        except Exception as error:
+            print("Error al iniciar sesión:", error)
+            flash("Ocurrió un error al iniciar sesión.")
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            conexion.close()
+
+        return redirect(url_for("login"))
+
+    return render_template("login.html")
+
+
+# =====================================
+# SISTEMA DE FAVORITOS
+# =====================================
+
+@app.route("/favoritos")
+@usuario_requerido
+def favoritos():
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("destinos"))
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        cursor.execute("""
+            SELECT d.*
+            FROM favoritos f
+            INNER JOIN destinos d
+                ON f.id_destino = d.id_destino
+            WHERE f.id_usuario = %s
+            ORDER BY f.fecha_agregado DESC
+        """, (session["id_usuario"],))
+
+        lista_favoritos = cursor.fetchall()
+
+        return render_template(
+            "favoritos.html",
+            destinos=lista_favoritos
+        )
+
+    except Exception as error:
+        print("Error al consultar favoritos:", error)
+        flash("No se pudieron cargar tus favoritos.")
+        return redirect(url_for("destinos"))
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+
+# AGREGAR UN DESTINO A FAVORITOS
+@app.route("/favorito/<int:id_destino>/agregar", methods=["POST"])
+@usuario_requerido
+def agregar_favorito(id_destino):
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("destinos"))
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            SELECT id_destino
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        if not cursor.fetchone():
+            flash("El destino seleccionado no existe.")
+            return redirect(url_for("destinos"))
+
+        cursor.execute("""
+            SELECT id_favorito
+            FROM favoritos
+            WHERE id_usuario = %s
+            AND id_destino = %s
+        """, (session["id_usuario"], id_destino))
+
+        favorito_existente = cursor.fetchone()
+
+        if favorito_existente:
+            flash("Este destino ya está en tus favoritos.")
+        else:
+            cursor.execute("""
+                INSERT INTO favoritos (id_usuario, id_destino)
+                VALUES (%s, %s)
+            """, (session["id_usuario"], id_destino))
+
+            conexion.commit()
+            flash("¡Destino agregado a tus favoritos!")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al agregar favorito:", error)
+        flash("No se pudo agregar el destino a favoritos.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    origen = request.form.get("origen", "destinos")
+
+    if origen == "detalle":
+        return redirect(url_for(
+            "detalle_destino",
+            id_destino=id_destino
+        ))
+
+    if origen == "favoritos":
+        return redirect(url_for("favoritos"))
+
+    return redirect(url_for("destinos"))
+
+
+# ELIMINAR UN DESTINO DE FAVORITOS
+@app.route("/favorito/<int:id_destino>/eliminar", methods=["POST"])
+@usuario_requerido
+def eliminar_favorito(id_destino):
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("favoritos"))
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            DELETE FROM favoritos
+            WHERE id_usuario = %s
+            AND id_destino = %s
+        """, (session["id_usuario"], id_destino))
+
+        conexion.commit()
+
+        if cursor.rowcount > 0:
+            flash("Destino eliminado de tus favoritos.")
+        else:
+            flash("Ese destino no estaba en tus favoritos.")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al eliminar favorito:", error)
+        flash("No se pudo eliminar el destino.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    origen = request.form.get("origen", "favoritos")
+
+    if origen == "detalle":
+        return redirect(url_for(
+            "detalle_destino",
+            id_destino=id_destino
+        ))
+
+    if origen == "destinos":
+        return redirect(url_for("destinos"))
+
+    return redirect(url_for("favoritos"))
+
+
+# =====================================
+# CERRAR SESIÓN
+# =====================================
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+
+    flash("Has cerrado sesión correctamente.")
+
+    return redirect(url_for("inicio"))
+
+
+# =====================================
+# ADMINISTRACIÓN Y DASHBOARD
+# =====================================
+
+@app.route("/admin", methods=["GET", "POST"])
+@admin_requerido
+def admin():
+
+    if request.method == "POST":
+
+        accion = request.form.get("accion", "registrar")
+
+        conexion = obtener_conexion()
+
+        if not conexion:
+            flash("No se pudo conectar con MySQL.")
+            return redirect(url_for("admin"))
+
+        cursor = None
+
+        try:
+            cursor = conexion.cursor()
+
+            # REGISTRAR UN NUEVO DESTINO
+            if accion == "registrar":
+
+                nombre = request.form.get("nombre", "").strip()
+                descripcion = request.form.get("descripcion", "").strip()
+                ubicacion = request.form.get("ubicacion", "").strip()
+                categoria = request.form.get("categoria", "").strip()
+                imagen = request.form.get("imagen", "").strip()
+
+                if not nombre or not ubicacion:
+                    flash("El nombre y la ubicación son obligatorios.")
+                    return redirect(url_for("admin"))
+
+                consulta = """
+                    INSERT INTO destinos
+                    (nombre, descripcion, ubicacion, categoria, imagen)
+                    VALUES (%s, %s, %s, %s, %s)
+                """
+
+                valores = (
+                    nombre,
+                    descripcion,
+                    ubicacion,
+                    categoria,
+                    imagen
+                )
+
+                cursor.execute(consulta, valores)
+                conexion.commit()
+
+                flash("¡Destino registrado correctamente!")
+
+            # ACTUALIZAR ESTADO DE UN DESTINO
+            elif accion == "actualizar":
+
+                id_destino = request.form.get("id_destino", type=int)
+
+                estado = request.form.get("estado", "").strip()
+                tipo_alerta = request.form.get("tipo_alerta", "").strip()
+                mensaje_alerta = request.form.get("mensaje_alerta", "").strip()
+
+                if not id_destino:
+                    flash("No se indicó un destino válido.")
+                    return redirect(url_for("admin"))
+
+                if estado not in ESTADOS_VALIDOS:
+                    flash("El estado seleccionado no es válido.")
+                    return redirect(url_for("admin"))
+
+                if estado == "disponible":
+                    tipo_alerta = None
+                    mensaje_alerta = None
+
+                else:
+                    if tipo_alerta not in ALERTAS_VALIDAS:
+                        flash("Selecciona un tipo de alerta válido.")
+                        return redirect(url_for("admin"))
+
+                    if not mensaje_alerta:
+                        flash("Debes escribir el mensaje de advertencia.")
+                        return redirect(url_for("admin"))
+
+                consulta = """
+                    UPDATE destinos
+                    SET estado = %s,
+                        tipo_alerta = %s,
+                        mensaje_alerta = %s
+                    WHERE id_destino = %s
+                """
+
+                valores = (
+                    estado,
+                    tipo_alerta,
+                    mensaje_alerta,
+                    id_destino
+                )
+
+                cursor.execute(consulta, valores)
+
+                if cursor.rowcount == 0:
+                    cursor.execute("""
+                        SELECT id_destino
+                        FROM destinos
+                        WHERE id_destino = %s
+                    """, (id_destino,))
+
+                    if not cursor.fetchone():
+                        flash("No se encontró ese destino.")
+                        return redirect(url_for("admin"))
+
+                conexion.commit()
+
+                flash("¡Estado del destino actualizado correctamente!")
+
+            else:
+                flash("La operación solicitada no es válida.")
+
+        except Exception as error:
+            conexion.rollback()
+            print("Error en administración:", error)
+            flash("Ocurrió un error al procesar la operación.")
+
+        finally:
+            if cursor:
+                cursor.close()
+
+            conexion.close()
+
+        return redirect(url_for("admin"))
+
+    # =====================================
+    # MOSTRAR DESTINOS Y ESTADÍSTICAS
+    # =====================================
+
+    conexion = obtener_conexion()
+
+    estadisticas_vacias = {
+        "total_destinos": 0,
+        "disponibles": 0,
+        "precaucion": 0,
+        "clausurados": 0,
+        "total_usuarios": 0
+    }
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+
+        return render_template(
+            "admin.html",
+            destinos=[],
+            alertas=ALERTAS_VALIDAS,
+            estadisticas=estadisticas_vacias,
+            ultimos_destinos=[],
+            imagenes_por_destino={}
+        )
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        # OBTENER TODOS LOS DESTINOS
+        cursor.execute("""
+            SELECT *
+            FROM destinos
+            ORDER BY nombre ASC
+        """)
+
+        lista_destinos = cursor.fetchall()
+
+        # ESTADÍSTICAS DE DESTINOS
+        cursor.execute("""
+            SELECT
+                COUNT(*) AS total_destinos,
+                COALESCE(SUM(estado = 'disponible'), 0) AS disponibles,
+                COALESCE(SUM(estado = 'precaucion'), 0) AS precaucion,
+                COALESCE(SUM(estado = 'clausurado'), 0) AS clausurados
+            FROM destinos
+        """)
+
+        estadisticas_destinos = cursor.fetchone()
+
+        # CONTAR USUARIOS
+        cursor.execute("""
+            SELECT COUNT(*) AS total_usuarios
+            FROM usuarios
+        """)
+
+        estadistica_usuarios = cursor.fetchone()
+
+        # ÚLTIMOS CINCO DESTINOS
+        cursor.execute("""
+            SELECT id_destino, nombre, ubicacion, estado, fecha_registro
+            FROM destinos
+            ORDER BY fecha_registro DESC
+            LIMIT 5
+        """)
+
+        ultimos_destinos = cursor.fetchall()
+
+        # =====================================
+        # OBTENER TODAS LAS FOTOGRAFÍAS
+        # =====================================
+
+        cursor.execute("""
+            SELECT
+                id_imagen,
+                id_destino,
+                url_imagen,
+                descripcion
+            FROM imagenes_destino
+            ORDER BY id_imagen DESC
+        """)
+
+        todas_las_imagenes = cursor.fetchall()
+
+        # ORGANIZAR LAS FOTOGRAFÍAS POR DESTINO
+        imagenes_por_destino = {}
+
+        for imagen in todas_las_imagenes:
+            id_destino_imagen = imagen["id_destino"]
+
+            if id_destino_imagen not in imagenes_por_destino:
+                imagenes_por_destino[id_destino_imagen] = []
+
+            imagenes_por_destino[id_destino_imagen].append(imagen)
+
+        estadisticas = {
+            "total_destinos": estadisticas_destinos["total_destinos"],
+            "disponibles": estadisticas_destinos["disponibles"],
+            "precaucion": estadisticas_destinos["precaucion"],
+            "clausurados": estadisticas_destinos["clausurados"],
+            "total_usuarios": estadistica_usuarios["total_usuarios"]
+        }
+
+        return render_template(
+            "admin.html",
+            destinos=lista_destinos,
+            alertas=ALERTAS_VALIDAS,
+            estadisticas=estadisticas,
+            ultimos_destinos=ultimos_destinos,
+            imagenes_por_destino=imagenes_por_destino
+        )
+
+    except Exception as error:
+        print("Error al cargar administración:", error)
+        flash("No se pudieron cargar los datos del dashboard.")
+
+        return render_template(
+            "admin.html",
+            destinos=[],
+            alertas=ALERTAS_VALIDAS,
+            estadisticas=estadisticas_vacias,
+            ultimos_destinos=[],
+            imagenes_por_destino={}
+        )
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+
+# =====================================
+# ELIMINAR DESTINOS TURÍSTICOS
+# =====================================
+
+@app.route(
+    "/admin/destino/<int:id_destino>/eliminar",
+    methods=["POST"]
+)
+@admin_requerido
+def eliminar_destino(id_destino):
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("admin") + "#alertas")
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        # COMPROBAR QUE EL DESTINO EXISTE
+        cursor.execute("""
+            SELECT id_destino, nombre
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        destino = cursor.fetchone()
+
+        if not destino:
+            flash("El destino que intentas eliminar no existe.")
+            return redirect(url_for("admin") + "#alertas")
+
+        # ELIMINAR FAVORITOS RELACIONADOS
+        cursor.execute("""
+            DELETE FROM favoritos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        # ELIMINAR VISITAS RELACIONADAS
+        cursor.execute("""
+            DELETE FROM visitas
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        # ELIMINAR VALORACIONES RELACIONADAS
+        cursor.execute("""
+            DELETE FROM valoraciones
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        # ELIMINAR FOTOGRAFÍAS RELACIONADAS
+        cursor.execute("""
+            DELETE FROM imagenes_destino
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        # ELIMINAR EL DESTINO
+        cursor.execute("""
+            DELETE FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        conexion.commit()
+
+        flash(
+            "El destino '" + destino[1] +
+            "' y sus registros relacionados fueron eliminados correctamente."
+        )
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al eliminar destino:", error)
+        flash("No se pudo eliminar el destino. No se realizaron cambios.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    return redirect(url_for("admin") + "#alertas")
+
+
+# =====================================
+# AGREGAR IMÁGENES A LA GALERÍA
+# =====================================
+
+@app.route("/admin/imagen/agregar", methods=["POST"])
+@admin_requerido
+def agregar_imagen():
+
+    id_destino = request.form.get("id_destino", type=int)
+    url_imagen = request.form.get("url_imagen", "").strip()
+    descripcion = request.form.get("descripcion", "").strip()
+
+    if not id_destino or not url_imagen:
+        flash("Debes seleccionar un destino e ingresar una URL.")
+        return redirect(url_for("admin") + "#galeria")
+
+    if not url_imagen.startswith(("https://", "http://")):
+        flash("La URL debe comenzar con http:// o https://.")
+        return redirect(url_for("admin") + "#galeria")
+
+    if len(url_imagen) > 500 or len(descripcion) > 255:
+        flash("La URL o descripción supera el límite permitido.")
+        return redirect(url_for("admin") + "#galeria")
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("admin") + "#galeria")
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        # COMPROBAR QUE EL DESTINO EXISTE
+        cursor.execute("""
+            SELECT id_destino
+            FROM destinos
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        if not cursor.fetchone():
+            flash("El destino seleccionado no existe.")
+            return redirect(url_for("admin") + "#galeria")
+
+        # GUARDAR LA FOTOGRAFÍA
+        cursor.execute("""
+            INSERT INTO imagenes_destino
+            (id_destino, url_imagen, descripcion)
+            VALUES (%s, %s, %s)
+        """, (
+            id_destino,
+            url_imagen,
+            descripcion if descripcion else None
+        ))
+
+        conexion.commit()
+
+        flash("¡Fotografía agregada correctamente!")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al agregar fotografía:", error)
+        flash("No se pudo agregar la fotografía.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    return redirect(url_for("admin") + "#galeria")
+
+
+# =====================================
+# ELIMINAR IMÁGENES DE LA GALERÍA
+# =====================================
+
+@app.route("/admin/imagen/<int:id_imagen>/eliminar", methods=["POST"])
+@admin_requerido
+def eliminar_imagen(id_imagen):
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        flash("No se pudo conectar con MySQL.")
+        return redirect(url_for("admin") + "#galeria")
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor()
+
+        cursor.execute("""
+            DELETE FROM imagenes_destino
+            WHERE id_imagen = %s
+        """, (id_imagen,))
+
+        conexion.commit()
+
+        if cursor.rowcount > 0:
+            flash("Fotografía eliminada correctamente.")
+        else:
+            flash("No se encontró esa fotografía.")
+
+    except Exception as error:
+        conexion.rollback()
+        print("Error al eliminar fotografía:", error)
+        flash("No se pudo eliminar la fotografía.")
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
+
+    return redirect(url_for("admin") + "#galeria")
+
+
+# =====================================
+# EJECUTAR APLICACIÓN
+# =====================================
+
+if __name__ == "__main__":
+    app.run(debug=True)

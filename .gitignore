@@ -1,0 +1,10 @@
+venv/
+venv_old/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.sql
+*.bak
+.DS_Store

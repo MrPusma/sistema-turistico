@@ -2,7 +2,7 @@ import os
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, session, abort
+    url_for, flash, session, abort, jsonify
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from functools import wraps
@@ -26,6 +26,31 @@ def service_worker():
         "Service-Worker-Allowed": "/",
         "Cache-Control": "no-cache"
     }
+
+
+# =====================================
+# VERIFICACIÓN DE ANDROID TWA
+# =====================================
+
+@app.route("/.well-known/assetlinks.json")
+def assetlinks():
+
+    return jsonify([
+        {
+            "relation": [
+                "delegate_permission/common.handle_all_urls"
+            ],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "com.onrender.sistema_turistico.twa",
+                "sha256_cert_fingerprints": [
+                    "00:F4:95:5C:12:BC:4C:8F:B7:12:81:59:75:96:FE:9C:70:F3:3D:2E:52:8C:A8:18:71:28:77:0D:99:EF:33:B4"
+                ]
+            }
+        }
+    ])
+
+
 app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
@@ -840,7 +865,9 @@ def eliminar_favorito(id_destino):
         return redirect(url_for("destinos"))
 
     return redirect(url_for("favoritos"))
-    # =====================================
+
+
+# =====================================
 # CERRAR SESIÓN
 # =====================================
 

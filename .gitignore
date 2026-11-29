@@ -10,3 +10,4 @@ __pycache__/
 !database/*.sql
 *.bak
 .DS_Store
+turismo-peru-key.jks

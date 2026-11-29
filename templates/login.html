@@ -47,7 +47,37 @@
             border-radius: 7px;
         }
 
-        button {
+        /* MOSTRAR Y OCULTAR CONTRASEÑA */
+
+        .campo-contrasena {
+            position: relative;
+            width: 100%;
+        }
+
+        .campo-contrasena input {
+            padding-right: 50px;
+        }
+
+        .btn-mostrar-contrasena {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: auto;
+            padding: 5px;
+            margin: 0;
+            border: none;
+            background: transparent;
+            color: #176b58;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .btn-mostrar-contrasena:hover {
+            background: transparent;
+        }
+
+        button[type="submit"] {
             width: 100%;
             padding: 13px;
             margin-top: 15px;
@@ -59,7 +89,7 @@
             cursor: pointer;
         }
 
-        button:hover {
+        button[type="submit"]:hover {
             background: #10513f;
         }
 
@@ -104,12 +134,25 @@
                 required
             >
 
-            <input
-                type="password"
-                name="contrasena"
-                placeholder="Contraseña"
-                required
-            >
+            <div class="campo-contrasena">
+                <input
+                    type="password"
+                    name="contrasena"
+                    id="contrasena-login"
+                    placeholder="Contraseña"
+                    required
+                >
+
+                <button
+                    type="button"
+                    class="btn-mostrar-contrasena"
+                    onclick="mostrarContrasena('contrasena-login', this)"
+                    aria-label="Mostrar contraseña"
+                    aria-pressed="false"
+                >
+                    👁️
+                </button>
+            </div>
 
             <button type="submit">Ingresar</button>
 
@@ -125,6 +168,24 @@
         </div>
 
     </div>
+
+    <script>
+        function mostrarContrasena(id, boton) {
+            const campo = document.getElementById(id);
+
+            if (campo.type === "password") {
+                campo.type = "text";
+                boton.textContent = "🙈";
+                boton.setAttribute("aria-label", "Ocultar contraseña");
+                boton.setAttribute("aria-pressed", "true");
+            } else {
+                campo.type = "password";
+                boton.textContent = "👁️";
+                boton.setAttribute("aria-label", "Mostrar contraseña");
+                boton.setAttribute("aria-pressed", "false");
+            }
+        }
+    </script>
 
 </body>
 </html>

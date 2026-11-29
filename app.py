@@ -18,7 +18,6 @@ from conexion import obtener_conexion
 load_dotenv()
 
 app = Flask(__name__)
-
 app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
@@ -84,12 +83,80 @@ def admin_requerido(funcion):
 
 
 # =====================================
-# PÁGINA PRINCIPAL
+# PÁGINA PRINCIPAL Y RECOMENDACIONES
 # =====================================
 
 @app.route("/")
 def inicio():
-    return render_template("index.html")
+
+    conexion = obtener_conexion()
+
+    if not conexion:
+        return render_template("index.html", recomendaciones=[])
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+
+        # OBTENER DESTINOS POPULARES, EXCLUYENDO LOS CLAUSURADOS
+        cursor.execute("""
+            SELECT
+                d.*,
+                (
+                    SELECT COUNT(*)
+                    FROM visitas v
+                    WHERE v.id_destino = d.id_destino
+                ) AS total_visitas
+            FROM destinos d
+            WHERE COALESCE(d.estado, 'disponible') != 'clausurado'
+            ORDER BY total_visitas DESC, d.nombre ASC
+            LIMIT 30
+        """)
+
+        destinos_populares = cursor.fetchall()
+
+        # PRIORIZAR UNA CATEGORÍA DIFERENTE EN CADA RECOMENDACIÓN
+        recomendaciones = []
+        categorias_vistas = set()
+        ids_seleccionados = set()
+
+        for destino in destinos_populares:
+            categoria = (destino.get("categoria") or "").strip().lower()
+
+            if categoria and categoria not in categorias_vistas:
+                recomendaciones.append(destino)
+                categorias_vistas.add(categoria)
+                ids_seleccionados.add(destino["id_destino"])
+
+            if len(recomendaciones) >= 6:
+                break
+
+        # COMPLETAR HASTA SEIS SI NO HAY SUFICIENTES CATEGORÍAS
+        if len(recomendaciones) < 6:
+            for destino in destinos_populares:
+                if destino["id_destino"] not in ids_seleccionados:
+                    recomendaciones.append(destino)
+                    ids_seleccionados.add(destino["id_destino"])
+
+                if len(recomendaciones) >= 6:
+                    break
+
+        return render_template(
+            "index.html",
+            recomendaciones=recomendaciones
+        )
+
+    except Exception as error:
+        print("Error al cargar recomendaciones:", error)
+
+        return render_template("index.html", recomendaciones=[])
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        conexion.close()
 
 
 # =====================================
@@ -173,7 +240,6 @@ def destinos():
 
         destinos_mapa = cursor.fetchall()
 
-        # CONVERTIR COORDENADAS DECIMAL A FLOAT
         for destino_mapa in destinos_mapa:
             destino_mapa["latitud"] = float(destino_mapa["latitud"])
             destino_mapa["longitud"] = float(destino_mapa["longitud"])
@@ -200,7 +266,7 @@ def destinos():
 
         categorias = cursor.fetchall()
 
-        # OBTENER LOS FAVORITOS DEL USUARIO
+        # FAVORITOS DEL USUARIO
         favoritos_ids = []
 
         if "id_usuario" in session:
@@ -268,7 +334,49 @@ def detalle_destino(id_destino):
         if not destino:
             abort(404)
 
-        # OBTENER PROMEDIO Y TOTAL DE VALORACIONES
+        # REGISTRAR UNA VISITA POR USUARIO Y DESTINO AL DÍA
+        if "id_usuario" in session:
+            try:
+                cursor.execute("""
+                    SELECT id_visita
+                    FROM visitas
+                    WHERE id_usuario = %s
+                    AND id_destino = %s
+                    AND fecha_visita = CURRENT_DATE
+                    LIMIT 1
+                """, (
+                    session["id_usuario"],
+                    id_destino
+                ))
+
+                visita_existente = cursor.fetchone()
+
+                if not visita_existente:
+                    cursor.execute("""
+                        INSERT INTO visitas
+                        (id_usuario, id_destino, fecha_visita)
+                        VALUES (%s, %s, CURRENT_DATE)
+                    """, (
+                        session["id_usuario"],
+                        id_destino
+                    ))
+
+                    conexion.commit()
+
+            except Exception as error_visita:
+                conexion.rollback()
+                print("Error al registrar visita:", error_visita)
+
+        # CONTAR VISITAS DEL DESTINO
+        cursor.execute("""
+            SELECT COUNT(*) AS total_visitas
+            FROM visitas
+            WHERE id_destino = %s
+        """, (id_destino,))
+
+        total_visitas = cursor.fetchone()["total_visitas"]
+
+        # PROMEDIO Y TOTAL DE VALORACIONES
         cursor.execute("""
             SELECT
                 COALESCE(AVG(puntuacion), 0) AS promedio,
@@ -279,7 +387,7 @@ def detalle_destino(id_destino):
 
         resumen = cursor.fetchone()
 
-        # OBTENER VALORACIONES Y NOMBRES DE USUARIOS
+        # VALORACIONES Y NOMBRES DE USUARIOS
         cursor.execute("""
             SELECT
                 v.puntuacion,
@@ -328,6 +436,7 @@ def detalle_destino(id_destino):
             destino=destino,
             promedio=float(resumen["promedio"]),
             total_valoraciones=resumen["total"],
+            total_visitas=total_visitas,
             valoraciones=valoraciones,
             ya_valoro=ya_valoro,
             imagenes=imagenes
@@ -351,10 +460,7 @@ def detalle_destino(id_destino):
 # REGISTRAR VALORACIÓN DE UN DESTINO
 # =====================================
 
-@app.route(
-    "/destino/<int:id_destino>/valorar",
-    methods=["POST"]
-)
+@app.route("/destino/<int:id_destino>/valorar", methods=["POST"])
 @usuario_requerido
 def agregar_valoracion(id_destino):
 
@@ -363,26 +469,17 @@ def agregar_valoracion(id_destino):
 
     if puntuacion is None or puntuacion < 1 or puntuacion > 5:
         flash("Selecciona una puntuación válida del 1 al 5.")
-        return redirect(url_for(
-            "detalle_destino",
-            id_destino=id_destino
-        ))
+        return redirect(url_for("detalle_destino", id_destino=id_destino))
 
     if len(comentario) > 1000:
         flash("El comentario no puede superar los 1000 caracteres.")
-        return redirect(url_for(
-            "detalle_destino",
-            id_destino=id_destino
-        ))
+        return redirect(url_for("detalle_destino", id_destino=id_destino))
 
     conexion = obtener_conexion()
 
     if not conexion:
         flash("No se pudo conectar con MySQL.")
-        return redirect(url_for(
-            "detalle_destino",
-            id_destino=id_destino
-        ))
+        return redirect(url_for("detalle_destino", id_destino=id_destino))
 
     cursor = None
 
@@ -422,7 +519,6 @@ def agregar_valoracion(id_destino):
             ))
 
             conexion.commit()
-
             flash("¡Tu valoración se guardó correctamente!")
 
     except Exception as error:
@@ -436,10 +532,7 @@ def agregar_valoracion(id_destino):
 
         conexion.close()
 
-    return redirect(url_for(
-        "detalle_destino",
-        id_destino=id_destino
-    ))
+    return redirect(url_for("detalle_destino", id_destino=id_destino))
 
 
 # =====================================
@@ -476,16 +569,15 @@ def registro():
         try:
             cursor = conexion.cursor()
 
-            consulta = """
+            cursor.execute("""
                 INSERT INTO usuarios
                 (nombre, correo, contrasena, rol)
                 VALUES (%s, %s, %s, 'usuario')
-            """
-
-            cursor.execute(
-                consulta,
-                (nombre, correo, contrasena_segura)
-            )
+            """, (
+                nombre,
+                correo,
+                contrasena_segura
+            ))
 
             conexion.commit()
 
@@ -531,13 +623,12 @@ def login():
         try:
             cursor = conexion.cursor(dictionary=True)
 
-            consulta = """
+            cursor.execute("""
                 SELECT id_usuario, nombre, correo, contrasena, rol
                 FROM usuarios
                 WHERE correo = %s
-            """
+            """, (correo,))
 
-            cursor.execute(consulta, (correo,))
             usuario = cursor.fetchone()
 
             if usuario and check_password_hash(
@@ -622,6 +713,7 @@ def favoritos():
 
 
 # AGREGAR UN DESTINO A FAVORITOS
+
 @app.route("/favorito/<int:id_destino>/agregar", methods=["POST"])
 @usuario_requerido
 def agregar_favorito(id_destino):
@@ -658,6 +750,7 @@ def agregar_favorito(id_destino):
 
         if favorito_existente:
             flash("Este destino ya está en tus favoritos.")
+
         else:
             cursor.execute("""
                 INSERT INTO favoritos (id_usuario, id_destino)
@@ -681,10 +774,7 @@ def agregar_favorito(id_destino):
     origen = request.form.get("origen", "destinos")
 
     if origen == "detalle":
-        return redirect(url_for(
-            "detalle_destino",
-            id_destino=id_destino
-        ))
+        return redirect(url_for("detalle_destino", id_destino=id_destino))
 
     if origen == "favoritos":
         return redirect(url_for("favoritos"))
@@ -693,6 +783,7 @@ def agregar_favorito(id_destino):
 
 
 # ELIMINAR UN DESTINO DE FAVORITOS
+
 @app.route("/favorito/<int:id_destino>/eliminar", methods=["POST"])
 @usuario_requerido
 def eliminar_favorito(id_destino):
@@ -735,18 +826,13 @@ def eliminar_favorito(id_destino):
     origen = request.form.get("origen", "favoritos")
 
     if origen == "detalle":
-        return redirect(url_for(
-            "detalle_destino",
-            id_destino=id_destino
-        ))
+        return redirect(url_for("detalle_destino", id_destino=id_destino))
 
     if origen == "destinos":
         return redirect(url_for("destinos"))
 
     return redirect(url_for("favoritos"))
-
-
-# =====================================
+    # =====================================
 # CERRAR SESIÓN
 # =====================================
 
@@ -796,21 +882,18 @@ def admin():
                     flash("El nombre y la ubicación son obligatorios.")
                     return redirect(url_for("admin"))
 
-                consulta = """
+                cursor.execute("""
                     INSERT INTO destinos
                     (nombre, descripcion, ubicacion, categoria, imagen)
                     VALUES (%s, %s, %s, %s, %s)
-                """
-
-                valores = (
+                """, (
                     nombre,
                     descripcion,
                     ubicacion,
                     categoria,
                     imagen
-                )
+                ))
 
-                cursor.execute(consulta, valores)
                 conexion.commit()
 
                 flash("¡Destino registrado correctamente!")
@@ -822,7 +905,9 @@ def admin():
 
                 estado = request.form.get("estado", "").strip()
                 tipo_alerta = request.form.get("tipo_alerta", "").strip()
-                mensaje_alerta = request.form.get("mensaje_alerta", "").strip()
+                mensaje_alerta = request.form.get(
+                    "mensaje_alerta", ""
+                ).strip()
 
                 if not id_destino:
                     flash("No se indicó un destino válido.")
@@ -845,22 +930,18 @@ def admin():
                         flash("Debes escribir el mensaje de advertencia.")
                         return redirect(url_for("admin"))
 
-                consulta = """
+                cursor.execute("""
                     UPDATE destinos
                     SET estado = %s,
                         tipo_alerta = %s,
                         mensaje_alerta = %s
                     WHERE id_destino = %s
-                """
-
-                valores = (
+                """, (
                     estado,
                     tipo_alerta,
                     mensaje_alerta,
                     id_destino
-                )
-
-                cursor.execute(consulta, valores)
+                ))
 
                 if cursor.rowcount == 0:
                     cursor.execute("""
@@ -904,7 +985,8 @@ def admin():
         "disponibles": 0,
         "precaucion": 0,
         "clausurados": 0,
-        "total_usuarios": 0
+        "total_usuarios": 0,
+        "total_visitas": 0
     }
 
     if not conexion:
@@ -916,7 +998,8 @@ def admin():
             alertas=ALERTAS_VALIDAS,
             estadisticas=estadisticas_vacias,
             ultimos_destinos=[],
-            imagenes_por_destino={}
+            imagenes_por_destino={},
+            destinos_mas_visitados=[]
         )
 
     cursor = None
@@ -924,7 +1007,7 @@ def admin():
     try:
         cursor = conexion.cursor(dictionary=True)
 
-        # OBTENER TODOS LOS DESTINOS
+        # TODOS LOS DESTINOS
         cursor.execute("""
             SELECT *
             FROM destinos
@@ -953,9 +1036,42 @@ def admin():
 
         estadistica_usuarios = cursor.fetchone()
 
+        # CONTAR TODAS LAS VISITAS REGISTRADAS
+        cursor.execute("""
+            SELECT COUNT(*) AS total_visitas
+            FROM visitas
+        """)
+
+        estadistica_visitas = cursor.fetchone()
+
+        # CINCO DESTINOS MÁS VISITADOS
+        cursor.execute("""
+            SELECT
+                d.id_destino,
+                d.nombre,
+                d.ubicacion,
+                COUNT(v.id_visita) AS total_visitas
+            FROM destinos d
+            LEFT JOIN visitas v
+                ON d.id_destino = v.id_destino
+            GROUP BY
+                d.id_destino,
+                d.nombre,
+                d.ubicacion
+            ORDER BY total_visitas DESC, d.nombre ASC
+            LIMIT 5
+        """)
+
+        destinos_mas_visitados = cursor.fetchall()
+
         # ÚLTIMOS CINCO DESTINOS
         cursor.execute("""
-            SELECT id_destino, nombre, ubicacion, estado, fecha_registro
+            SELECT
+                id_destino,
+                nombre,
+                ubicacion,
+                estado,
+                fecha_registro
             FROM destinos
             ORDER BY fecha_registro DESC
             LIMIT 5
@@ -992,7 +1108,8 @@ def admin():
             "disponibles": estadisticas_destinos["disponibles"],
             "precaucion": estadisticas_destinos["precaucion"],
             "clausurados": estadisticas_destinos["clausurados"],
-            "total_usuarios": estadistica_usuarios["total_usuarios"]
+            "total_usuarios": estadistica_usuarios["total_usuarios"],
+            "total_visitas": estadistica_visitas["total_visitas"]
         }
 
         return render_template(
@@ -1001,7 +1118,8 @@ def admin():
             alertas=ALERTAS_VALIDAS,
             estadisticas=estadisticas,
             ultimos_destinos=ultimos_destinos,
-            imagenes_por_destino=imagenes_por_destino
+            imagenes_por_destino=imagenes_por_destino,
+            destinos_mas_visitados=destinos_mas_visitados
         )
 
     except Exception as error:
@@ -1014,7 +1132,8 @@ def admin():
             alertas=ALERTAS_VALIDAS,
             estadisticas=estadisticas_vacias,
             ultimos_destinos=[],
-            imagenes_por_destino={}
+            imagenes_por_destino={},
+            destinos_mas_visitados=[]
         )
 
     finally:

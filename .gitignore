@@ -11,3 +11,6 @@ __pycache__/
 *.bak
 .DS_Store
 turismo-peru-key.jks
+
+# Respaldos de la base de datos
+respaldos/

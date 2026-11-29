@@ -75,8 +75,6 @@
             margin-bottom: 18px;
         }
 
-        /* CONTADOR DE VISITAS */
-
         .contador-visitas {
             display: inline-flex;
             align-items: center;
@@ -139,7 +137,7 @@
             color: #8b2020;
         }
 
-        /* GALERÍA DE IMÁGENES */
+        /* GALERÍA */
 
         .galeria {
             background: white;
@@ -158,6 +156,58 @@
             color: #71817d;
             margin-bottom: 25px;
             line-height: 1.6;
+        }
+
+        /* FORMULARIO DE SUBIDA */
+
+        .formulario-subir-foto {
+            background: #f0f8f6;
+            border: 1px solid #d5e9e2;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 25px;
+        }
+
+        .formulario-subir-foto h3 {
+            color: #126b62;
+            margin-bottom: 10px;
+        }
+
+        .formulario-subir-foto p {
+            color: #526562;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .formulario-subir-foto label {
+            display: block;
+            font-weight: bold;
+            margin: 14px 0 8px;
+        }
+
+        .formulario-subir-foto input[type="file"],
+        .formulario-subir-foto input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd8d5;
+            border-radius: 8px;
+            background: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .formulario-subir-foto button {
+            background: #126b62;
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 18px;
+        }
+
+        .formulario-subir-foto button:hover {
+            background: #0d514b;
         }
 
         .galeria-grid {
@@ -202,7 +252,7 @@
             line-height: 1.7;
         }
 
-        /* VISOR DE IMÁGENES */
+        /* VISOR */
 
         .visor {
             display: none;
@@ -406,8 +456,6 @@
 
     <main class="contenedor">
 
-        <!-- INFORMACIÓN DEL DESTINO -->
-
         <article class="tarjeta">
 
             {% if destino.imagen %}
@@ -424,7 +472,6 @@
 
                 <h1>{{ destino.nombre }}</h1>
 
-                <!-- CONTADOR DE VISITAS -->
                 <div class="contador-visitas">
                     <span>👁️</span>
                     <span>{{ total_visitas }} visitas registradas</span>
@@ -488,7 +535,6 @@
                 {% endif %}
 
             </section>
-
         </article>
 
         <!-- GALERÍA DE IMÁGENES -->
@@ -500,6 +546,67 @@
             <p class="descripcion-galeria">
                 Descubre más imágenes de {{ destino.nombre }}.
             </p>
+
+            <!-- FORMULARIO PARA FOTOGRAFÍAS DE TURISTAS -->
+
+            {% if session.get('id_usuario') %}
+
+                <div class="formulario-subir-foto">
+
+                    <h3>📷 Comparte tu fotografía</h3>
+
+                    <p>
+                        ¿Visitaste {{ destino.nombre }}? Comparte una foto
+                        con la comunidad. Tu fotografía se publicará
+                        automáticamente en la galería de este destino.
+                    </p>
+
+                    <form
+                        action="{{ url_for('subir_imagen_turista', id_destino=destino.id_destino) }}"
+                        method="POST"
+                        enctype="multipart/form-data"
+                    >
+
+                        <label for="fotografia">
+                            Selecciona una fotografía
+                        </label>
+
+                        <input
+                            type="file"
+                            id="fotografia"
+                            name="fotografia"
+                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            required
+                        >
+
+                        <label for="descripcion-foto">
+                            Descripción (opcional)
+                        </label>
+
+                        <input
+                            type="text"
+                            id="descripcion-foto"
+                            name="descripcion"
+                            maxlength="255"
+                            placeholder="Describe brevemente el lugar..."
+                        >
+
+                        <button type="submit">
+                            📸 Publicar fotografía
+                        </button>
+
+                    </form>
+
+                </div>
+
+            {% else %}
+
+                <p>
+                    <a href="{{ url_for('login') }}">Inicia sesión</a>
+                    para compartir tus fotografías de este destino.
+                </p>
+
+            {% endif %}
 
             {% if imagenes %}
 
@@ -602,8 +709,6 @@
 
             </div>
 
-            <!-- FORMULARIO PARA VALORAR -->
-
             {% if session.get('id_usuario') %}
 
                 {% if not ya_valoro %}
@@ -672,8 +777,6 @@
                 </div>
 
             {% endif %}
-
-            <!-- LISTA DE COMENTARIOS -->
 
             <div class="formulario-valoracion">
 
@@ -757,14 +860,15 @@
         });
     </script>
 
-<script>
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/service-worker.js")
-            .then(() => console.log("Turismo Perú: Service Worker registrado"))
-            .catch(error => console.error("Error al registrar Service Worker:", error));
-    });
-}
-</script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("/service-worker.js")
+                    .then(() => console.log("Turismo Perú: Service Worker registrado"))
+                    .catch(error => console.error("Error al registrar Service Worker:", error));
+            });
+        }
+    </script>
+
 </body>
 </html>

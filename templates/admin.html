@@ -293,7 +293,7 @@
 
         .imagenes-admin {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
             margin-top: 18px;
         }
@@ -303,11 +303,12 @@
             border-radius: 9px;
             overflow: hidden;
             background: white;
+            min-width: 0;
         }
 
         .imagen-admin img {
             width: 100%;
-            height: 130px;
+            height: 160px;
             object-fit: cover;
             display: block;
         }
@@ -317,6 +318,7 @@
             font-size: 13px;
             color: #52645e;
             overflow-wrap: anywhere;
+            line-height: 1.5;
         }
 
         .btn-eliminar {
@@ -373,6 +375,62 @@
             background: #066747;
         }
 
+        /* MODERACIÓN DE FOTOGRAFÍAS */
+
+        .moderacion-admin {
+            border: 1px solid #dce5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .moderacion-admin img {
+            height: 190px;
+        }
+
+        .moderacion-contenido {
+            padding: 14px;
+        }
+
+        .moderacion-contenido h3 {
+            color: #087f5b;
+            margin-bottom: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .moderacion-contenido p {
+            padding: 5px 0;
+            line-height: 1.5;
+        }
+
+        .btn-aprobar {
+            background: #087f5b;
+        }
+
+        .btn-aprobar:hover {
+            background: #066747;
+        }
+
+        .btn-rechazar {
+            background: #c62828;
+            margin-top: 10px;
+        }
+
+        .btn-rechazar:hover {
+            background: #991b1b;
+        }
+
+        .etiqueta-pendiente {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 20px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
         footer {
             background: #173d39;
             color: white;
@@ -389,6 +447,15 @@
 
             .vista-previa-principal {
                 max-width: 100%;
+            }
+
+            .menu-admin {
+                gap: 8px;
+            }
+
+            .menu-admin a {
+                padding: 9px 11px;
+                font-size: 13px;
             }
         }
     </style>
@@ -407,6 +474,7 @@
         <a href="#visitas">Estadísticas de visitas</a>
         <a href="#registrar">Registrar destino</a>
         <a href="#alertas">Administrar alertas</a>
+        <a href="#moderacion">Revisar fotografías</a>
         <a href="#galeria">Administrar fotografías</a>
         <a href="/logout">Cerrar sesión</a>
     </nav>
@@ -742,6 +810,109 @@
 
     <hr class="separador">
 
+    <!-- MODERACIÓN DE FOTOGRAFÍAS DE TURISTAS -->
+
+    <section class="seccion" id="moderacion">
+
+        <h2>📸 Fotografías pendientes de revisión</h2>
+
+        <div class="nota">
+            Revisa las fotografías compartidas por los turistas.
+            Las fotografías aprobadas se publicarán en la galería
+            del destino. Las rechazadas no serán visibles para los visitantes.
+        </div>
+
+        {% if fotos_pendientes %}
+
+            <div class="imagenes-admin">
+
+                {% for foto in fotos_pendientes %}
+
+                    <article class="imagen-admin moderacion-admin">
+
+                        <img
+                            src="{{ foto.url_imagen }}"
+                            alt="{{ foto.descripcion or foto.nombre_destino }}"
+                            loading="lazy"
+                        >
+
+                        <div class="moderacion-contenido">
+
+                            <span class="etiqueta-pendiente">
+                                PENDIENTE DE REVISIÓN
+                            </span>
+
+                            <h3>{{ foto.nombre_destino }}</h3>
+
+                            <p>
+                                <strong>Usuario:</strong>
+                                {{ foto.nombre_usuario or 'Usuario desconocido' }}
+                            </p>
+
+                            <p>
+                                <strong>Descripción:</strong>
+                                {{ foto.descripcion or 'Sin descripción' }}
+                            </p>
+
+                            <p>
+                                <strong>Fecha de envío:</strong>
+                                {{ foto.fecha_registro or 'Sin fecha' }}
+                            </p>
+
+                            <form
+                                action="{{ url_for('aprobar_imagen', id_imagen=foto.id_imagen) }}"
+                                method="POST"
+                                onsubmit="return confirm('¿Quieres aprobar y publicar esta fotografía?');"
+                            >
+
+                                <button
+                                    type="submit"
+                                    class="btn-aprobar"
+                                >
+                                    ✓ Aprobar fotografía
+                                </button>
+
+                            </form>
+
+                            <form
+                                action="{{ url_for('rechazar_imagen', id_imagen=foto.id_imagen) }}"
+                                method="POST"
+                                onsubmit="return confirm('¿Estás seguro de rechazar esta fotografía?');"
+                            >
+
+                                <button
+                                    type="submit"
+                                    class="btn-rechazar"
+                                >
+                                    ✕ Rechazar fotografía
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="sin-datos">
+                <h3>✓ No hay fotografías pendientes</h3>
+                <p>
+                    Cuando los turistas compartan fotografías,
+                    aparecerán aquí para su revisión.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <hr class="separador">
+
     <!-- ADMINISTRAR GALERÍAS -->
 
     <section class="seccion" id="galeria">
@@ -950,5 +1121,6 @@ if ("serviceWorker" in navigator) {
     });
 }
 </script>
+
 </body>
 </html>

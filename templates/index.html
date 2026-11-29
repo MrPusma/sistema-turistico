@@ -87,7 +87,6 @@
             transform: scale(1);
         }
 
-        /* Capa oscura para mejorar la lectura */
         .hero::before {
             content: "";
             position: absolute;
@@ -134,7 +133,7 @@
         }
 
         /* =================================
-           CONTENIDO Y PIE DE PÁGINA
+           CONTENIDO DE BIENVENIDA
         ================================= */
 
         .contenido {
@@ -146,11 +145,159 @@
             margin-bottom: 15px;
         }
 
+        /* =================================
+           DESTINOS RECOMENDADOS
+        ================================= */
+
+        .recomendaciones {
+            padding: 60px 8%;
+            background: white;
+        }
+
+        .recomendaciones-encabezado {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .recomendaciones-encabezado h2 {
+            color: #126b62;
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .recomendaciones-encabezado p {
+            color: #657573;
+            line-height: 1.6;
+        }
+
+        .destinos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .destino-card {
+            background: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.09);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .destino-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+        }
+
+        .destino-imagen {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            display: block;
+            background: #dcebe7;
+        }
+
+        .destino-sin-imagen {
+            width: 100%;
+            height: 210px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #126b62, #8cc9b5);
+            color: white;
+            font-size: 45px;
+        }
+
+        .destino-info {
+            padding: 22px;
+        }
+
+        .destino-categoria {
+            display: inline-block;
+            background: #e0f4ed;
+            color: #126b62;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .destino-info h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #263b3a;
+        }
+
+        .destino-ubicacion {
+            color: #71817e;
+            font-size: 14px;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .boton-destino {
+            display: inline-block;
+            background: #126b62;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .boton-destino:hover {
+            background: #0d514b;
+        }
+
+        .sin-recomendaciones {
+            text-align: center;
+            color: #71817e;
+            padding: 30px;
+        }
+
+        .ver-todos {
+            text-align: center;
+            margin-top: 35px;
+        }
+
+        .ver-todos a {
+            display: inline-block;
+            padding: 13px 25px;
+            border: 2px solid #126b62;
+            color: #126b62;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .ver-todos a:hover {
+            background: #126b62;
+            color: white;
+        }
+
+        /* =================================
+           PIE DE PÁGINA
+        ================================= */
+
         footer {
             background: #173d39;
             color: white;
             padding: 20px;
             text-align: center;
+        }
+
+        /* =================================
+           DISEÑO RESPONSIVE
+        ================================= */
+
+        @media (max-width: 900px) {
+            .destinos-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
         @media (max-width: 650px) {
@@ -175,6 +322,14 @@
             .hero p {
                 font-size: 16px;
             }
+
+            .destinos-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .recomendaciones-encabezado h2 {
+                font-size: 25px;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -182,7 +337,9 @@
                 transition: none;
             }
 
-            .boton {
+            .boton,
+            .destino-card,
+            .boton-destino {
                 transition: none;
             }
         }
@@ -219,9 +376,12 @@
         </nav>
     </header>
 
+    <!-- =================================
+         PORTADA PRINCIPAL
+    ================================= -->
+
     <section class="hero">
 
-        <!-- Fotografías que cambian automáticamente -->
         <div class="hero-slides" aria-hidden="true">
 
             <div class="hero-slide active"
@@ -242,7 +402,6 @@
 
         </div>
 
-        <!-- Texto principal -->
         <div class="hero-contenido">
 
             <h1>Descubre nuevos destinos</h1>
@@ -260,26 +419,127 @@
 
     </section>
 
+    <!-- =================================
+         BIENVENIDA
+    ================================= -->
+
     <section class="contenido">
+
         <h2>Bienvenido a nuestro Sistema Turístico</h2>
 
         <p>
             Encuentra destinos, guarda tus favoritos y comparte
             tus experiencias de viaje.
         </p>
+
     </section>
+
+    <!-- =================================
+         DESTINOS RECOMENDADOS
+    ================================= -->
+
+    <section class="recomendaciones">
+
+        <div class="recomendaciones-encabezado">
+
+            <h2>Destinos recomendados</h2>
+
+            <p>
+                Descubre algunos de los lugares más interesantes
+                del Perú seleccionados para ti.
+            </p>
+
+        </div>
+
+        {% if recomendaciones %}
+
+            <div class="destinos-grid">
+
+                {% for destino in recomendaciones %}
+
+                    <article class="destino-card">
+
+                        {% if destino.imagen %}
+
+                            <img
+                                src="{{ destino.imagen }}"
+                                alt="{{ destino.nombre }}"
+                                class="destino-imagen"
+                                loading="lazy"
+                            >
+
+                        {% else %}
+
+                            <div class="destino-sin-imagen">
+                                📍
+                            </div>
+
+                        {% endif %}
+
+                        <div class="destino-info">
+
+                            <span class="destino-categoria">
+                                {{ destino.categoria or 'Destino turístico' }}
+                            </span>
+
+                            <h3>{{ destino.nombre }}</h3>
+
+                            <p class="destino-ubicacion">
+                                📍 {{ destino.ubicacion }}
+                            </p>
+
+                            <a
+                                href="{{ url_for('detalle_destino', id_destino=destino.id_destino) }}"
+                                class="boton-destino"
+                            >
+                                Ver destino
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p class="sin-recomendaciones">
+                Todavía no hay destinos recomendados disponibles.
+            </p>
+
+        {% endif %}
+
+        <div class="ver-todos">
+
+            <a href="/destinos">
+                Explorar todos los destinos
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- =================================
+         PIE DE PÁGINA
+    ================================= -->
 
     <footer>
         <p>© 2026 Sistema Turístico - Todos los derechos reservados</p>
     </footer>
 
-    <!-- Cambio automático de fotografías -->
+    <!-- =================================
+         CAMBIO AUTOMÁTICO DE FOTOGRAFÍAS
+    ================================= -->
+
     <script>
         const slides = document.querySelectorAll(".hero-slide");
 
         let indiceActual = 0;
 
         function cambiarImagen() {
+
             slides[indiceActual].classList.remove("active");
 
             indiceActual = (indiceActual + 1) % slides.length;
@@ -287,7 +547,6 @@
             slides[indiceActual].classList.add("active");
         }
 
-        // Cambiar cada 5 segundos
         setInterval(cambiarImagen, 5000);
     </script>
 

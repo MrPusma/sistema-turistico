@@ -114,6 +114,15 @@
             color: #b91c1c;
         }
 
+        .tarjeta.visitas-card {
+            background: #e0f2fe;
+            border-left-color: #0284c7;
+        }
+
+        .tarjeta.visitas-card .numero {
+            color: #0369a1;
+        }
+
         .tabla-contenedor {
             width: 100%;
             overflow-x: auto;
@@ -139,6 +148,15 @@
 
         tr:hover {
             background: #f7faf8;
+        }
+
+        .contador-visitas {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
         }
 
         label {
@@ -384,6 +402,7 @@
         <a href="/">Inicio</a>
         <a href="/destinos">Ver destinos</a>
         <a href="#dashboard">Dashboard</a>
+        <a href="#visitas">Estadísticas de visitas</a>
         <a href="#registrar">Registrar destino</a>
         <a href="#alertas">Administrar alertas</a>
         <a href="#galeria">Administrar fotografías</a>
@@ -437,6 +456,11 @@
                 <p class="numero">{{ estadisticas.total_usuarios }}</p>
             </div>
 
+            <div class="tarjeta visitas-card">
+                <h3>Total de visitas</h3>
+                <p class="numero">{{ estadisticas.total_visitas }}</p>
+            </div>
+
         </div>
 
         <hr class="separador">
@@ -483,6 +507,80 @@
 
             <p class="sin-datos">
                 Todavía no hay destinos registrados.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+    <hr class="separador">
+
+    <!-- ESTADÍSTICAS DE VISITAS -->
+
+    <section class="seccion" id="visitas">
+
+        <h2>📊 Destinos más visitados</h2>
+
+        <p class="dashboard-intro">
+            Consulta cuáles son los destinos turísticos que reciben
+            más visitas en sus páginas de información.
+        </p>
+
+        {% if destinos_mas_visitados %}
+
+            <div class="tabla-contenedor">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Posición</th>
+                            <th>Destino turístico</th>
+                            <th>Ubicación</th>
+                            <th>Total de visitas</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for destino in destinos_mas_visitados %}
+
+                            <tr>
+                                <td>
+                                    {% if loop.index == 1 %}
+                                        🥇 1.º
+                                    {% elif loop.index == 2 %}
+                                        🥈 2.º
+                                    {% elif loop.index == 3 %}
+                                        🥉 3.º
+                                    {% else %}
+                                        {{ loop.index }}.º
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ destino.nombre }}</td>
+
+                                <td>{{ destino.ubicacion }}</td>
+
+                                <td>
+                                    <span class="contador-visitas">
+                                        {{ destino.total_visitas }} visitas
+                                    </span>
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <p class="sin-datos">
+                Todavía no hay visitas registradas.
+                Cuando los usuarios consulten los destinos,
+                sus estadísticas aparecerán aquí.
             </p>
 
         {% endif %}
@@ -566,8 +664,6 @@
                         <span class="estado clausurado">CLAUSURADO</span>
                     {% endif %}
 
-                    <!-- FORMULARIO PARA ACTUALIZAR ESTADO -->
-
                     <form action="/admin" method="POST">
 
                         <input type="hidden" name="accion" value="actualizar">
@@ -614,8 +710,6 @@
                         <button type="submit">Guardar cambios</button>
 
                     </form>
-
-                    <!-- FORMULARIO PARA ELIMINAR DESTINO -->
 
                     <form
                         action="{{ url_for('eliminar_destino', id_destino=destino.id_destino) }}"

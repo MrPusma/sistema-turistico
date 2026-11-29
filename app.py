@@ -18,6 +18,14 @@ from conexion import obtener_conexion
 load_dotenv()
 
 app = Flask(__name__)
+
+@app.route("/service-worker.js")
+def service_worker():
+    return app.send_static_file("service-worker.js"), 200, {
+        "Content-Type": "application/javascript",
+        "Service-Worker-Allowed": "/",
+        "Cache-Control": "no-cache"
+    }
 app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:

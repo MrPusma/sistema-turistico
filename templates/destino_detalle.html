@@ -73,6 +73,21 @@
             margin-bottom: 18px;
         }
 
+        /* CONTADOR DE VISITAS */
+
+        .contador-visitas {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #e8f4f0;
+            color: #126b62;
+            padding: 10px 16px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 5px 0 20px;
+        }
+
         .informacion p {
             line-height: 1.7;
             color: #526562;
@@ -406,6 +421,12 @@
             <section class="informacion">
 
                 <h1>{{ destino.nombre }}</h1>
+
+                <!-- CONTADOR DE VISITAS -->
+                <div class="contador-visitas">
+                    <span>👁️</span>
+                    <span>{{ total_visitas }} visitas registradas</span>
+                </div>
 
                 <p>📍 <strong>Ubicación:</strong> {{ destino.ubicacion }}</p>
 

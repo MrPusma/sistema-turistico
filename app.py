@@ -6,7 +6,7 @@ import cloudinary.uploader
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, session, abort, jsonify
+    url_for, flash, session, abort, jsonify, send_from_directory
 )
 
 from werkzeug.security import (
@@ -119,6 +119,19 @@ def assetlinks():
 
 
 # =====================================
+# =====================================
+# VERIFICACION DE GOOGLE SEARCH CONSOLE
+# =====================================
+
+@app.route("/google49be19894b7c3eda.html")
+def google_site_verification():
+    return send_from_directory(
+        app.root_path,
+        "google49be19894b7c3eda.html",
+        mimetype="text/html"
+    )
+
+
 # ESTADOS Y TIPOS DE ALERTA
 # =====================================
 

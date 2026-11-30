@@ -448,14 +448,14 @@ def generar_respuesta(mensaje):
         "hey"
     }
 
-    if texto.strip(" ???!.") in saludos:
+    if texto.strip(" \u00bf?\u00a1!.") in saludos:
         return (
-            "Hola! Soy el asistente turistico de Turismo Peru. "
+            "¡Hola! Soy el asistente turistico de Turismo Peru. "
             "Puedo ayudarte a descubrir destinos, conocer lugares "
-            "y encontrar informaci?n para tus viajes. ?Qu? te gustar?a conocer?"
+            "y encontrar informacion para tus viajes. ¿Que te gustaria conocer?"
         )
 
-    # Continuar una b?squeda de lugares poco conocidos.
+    # Continuar una busqueda de lugares poco conocidos.
     if session.get("asistente_busqueda_poco_conocidos"):
 
         regiones = (
@@ -509,20 +509,20 @@ def generar_respuesta(mensaje):
 
             if catalogo:
                 return (
-                    "?Encontr? destinos que coinciden con tu b?squeda! "
-                    "Estos son algunos lugares de nuestro cat?logo:\n\n"
+                    "¡Encontre destinos que coinciden con tu busqueda! "
+                    "Estos son algunos lugares de nuestro catalogo:\n\n"
                     + catalogo
-                    + "\n\nPuedes consultar sus fichas en nuestra secci?n de destinos."
+                    + "\n\nPuedes consultar sus fichas en nuestra seccion de destinos."
                 )
 
             return (
-                "No encontr? destinos coincidentes en el cat?logo para "
+                "No encontre destinos coincidentes en el catalogo para "
                 + " ".join(filtros)
-                + ". Puedes probar con otra regi?n o experiencia."
+                + ". Puedes probar con otra region o experiencia."
             )
 
         return (
-            "?Podr?as indicarme una regi?n del Per? o el tipo de experiencia "
+            "¿Podrias indicarme una region del Peru o el tipo de experiencia "
             "que prefieres? Por ejemplo: Piura, Cusco, naturaleza, cultura, "
             "aventura o playas."
         )
@@ -550,12 +550,12 @@ def generar_respuesta(mensaje):
     if any(expresion in texto for expresion in expresiones_poco_conocidos):
         session["asistente_busqueda_poco_conocidos"] = True
         return (
-            "Claro! Puedo ayudarte a descubrir lugares poco conocidos del Peru. "
-            "?En qu? regi?n te gustar?a buscar? Tambi?n puedes indicarme qu? "
+            "¡Claro! Puedo ayudarte a descubrir lugares poco conocidos del Peru. "
+            "¿En que region te gustaria buscar? Tambien puedes indicarme que "
             "tipo de experiencia prefieres: naturaleza, cultura, aventura o playas."
         )
 
-    # B?squeda de destinos.
+    # Busqueda de destinos.
     palabras_turisticas = {
         "destino", "destinos", "playa", "playas",
         "montana", "montanas", "laguna", "lagunas",
@@ -575,25 +575,25 @@ def generar_respuesta(mensaje):
 
         if catalogo:
             return (
-                "?Encontr? estos destinos que podr?an interesarte!\n\n"
+                "¡Encontre estos destinos que podrian interesarte!\n\n"
                 + catalogo
-                + "\n\nPuedes consultar sus fichas en nuestra secci?n de destinos."
+                + "\n\nPuedes consultar sus fichas en nuestra seccion de destinos."
             )
 
-    # Si no conocemos la respuesta, la enviamos a revisi?n.
+    # Si no conocemos la respuesta, la enviamos a revision.
     registrada = registrar_pregunta_pendiente(mensaje)
 
     if registrada:
         return (
-            "?Gracias por tu pregunta! Todav?a no tengo una respuesta "
-            "confirmada para eso. La hemos enviado al equipo de Turismo Per? "
+            "¡Gracias por tu pregunta! Todavia no tengo una respuesta "
+            "confirmada para eso. La hemos enviado al equipo de Turismo Peru "
             "para que pueda revisarla y mejorar mis conocimientos. "
-            "Mientras tanto, puedo ayudarte a buscar destinos tur?sticos."
+            "Mientras tanto, puedo ayudarte a buscar destinos turisticos."
         )
 
     return (
         "En este momento no puedo consultar mi base de conocimientos. "
-        "Int?ntalo nuevamente dentro de un momento."
+        "Intentalo nuevamente dentro de un momento."
     )
 
 

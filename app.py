@@ -20,6 +20,7 @@ from dotenv import load_dotenv
 from conexion import obtener_conexion
 from asistente import asistente_bp
 from biblioteca_rutas import biblioteca_bp
+from recomendaciones_colaborativas import obtener_recomendaciones_colaborativas
 
 
 # =====================================
@@ -197,51 +198,91 @@ def inicio():
     try:
         cursor = conexion.cursor(dictionary=True)
 
-        cursor.execute("""
-            SELECT
-                d.*,
-                (
-                    SELECT COUNT(*)
-                    FROM visitas v
-                    WHERE v.id_destino = d.id_destino
-                ) AS total_visitas
-            FROM destinos d
-            WHERE COALESCE(d.estado, 'disponible') != 'clausurado'
-            ORDER BY total_visitas DESC, d.nombre ASC
-            LIMIT 30
-        """)
+        id_usuario = session.get("id_usuario")
 
-        destinos_populares = cursor.fetchall()
-
+        # Intentar recomendaciones colaborativas.
         recomendaciones = []
-        categorias_vistas = set()
-        ids_seleccionados = set()
 
-        for destino in destinos_populares:
+        if id_usuario:
+            try:
+                recomendaciones = obtener_recomendaciones_colaborativas(
+                    cursor,
+                    id_usuario,
+                    limite=6
+                )
+            except Exception as error:
+                print("Error en recomendaciones colaborativas:", error)
+                recomendaciones = []
 
-            categoria = (
-                destino.get("categoria") or ""
-            ).strip().lower()
+        # Si no hay suficientes datos, utilizar destinos populares.
+        if not recomendaciones:
 
-            if categoria and categoria not in categorias_vistas:
+            exclusiones = set()
 
-                recomendaciones.append(destino)
-                categorias_vistas.add(categoria)
-                ids_seleccionados.add(destino["id_destino"])
+            if id_usuario:
+                cursor.execute("""
+                    SELECT id_destino
+                    FROM visitas
+                    WHERE id_usuario = %s
 
-            if len(recomendaciones) >= 6:
-                break
+                    UNION
 
-        if len(recomendaciones) < 6:
+                    SELECT id_destino
+                    FROM favoritos
+                    WHERE id_usuario = %s
+                """, (id_usuario, id_usuario))
+
+                exclusiones = {
+                    fila["id_destino"]
+                    for fila in cursor.fetchall()
+                }
+
+            cursor.execute("""
+                SELECT
+                    d.*,
+                    (
+                        SELECT COUNT(*)
+                        FROM visitas v
+                        WHERE v.id_destino = d.id_destino
+                    ) AS total_visitas
+                FROM destinos d
+                WHERE COALESCE(d.estado, 'disponible') != 'clausurado'
+                ORDER BY total_visitas DESC, d.nombre ASC
+                LIMIT 50
+            """)
+
+            destinos_populares = cursor.fetchall()
+
+            destinos_populares = [
+                destino
+                for destino in destinos_populares
+                if destino["id_destino"] not in exclusiones
+            ]
+
+            categorias_vistas = set()
+            ids_seleccionados = set()
 
             for destino in destinos_populares:
+                categoria = (
+                    destino.get("categoria") or ""
+                ).strip().lower()
 
-                if destino["id_destino"] not in ids_seleccionados:
+                if categoria and categoria not in categorias_vistas:
                     recomendaciones.append(destino)
+                    categorias_vistas.add(categoria)
                     ids_seleccionados.add(destino["id_destino"])
 
                 if len(recomendaciones) >= 6:
                     break
+
+            if len(recomendaciones) < 6:
+                for destino in destinos_populares:
+                    if destino["id_destino"] not in ids_seleccionados:
+                        recomendaciones.append(destino)
+                        ids_seleccionados.add(destino["id_destino"])
+
+                    if len(recomendaciones) >= 6:
+                        break
 
         return render_template(
             "index.html",
@@ -249,22 +290,17 @@ def inicio():
         )
 
     except Exception as error:
-
         print("Error al cargar recomendaciones:", error)
-
         return render_template("index.html", recomendaciones=[])
 
     finally:
-
         if cursor:
             cursor.close()
 
         conexion.close()
 
-
-# =====================================
 # CATÁLOGO Y BUSCADOR DE DESTINOS
-# =====================================
+# =================================
 
 @app.route("/destinos")
 def destinos():

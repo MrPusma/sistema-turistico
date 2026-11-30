@@ -450,7 +450,7 @@ def generar_respuesta(mensaje):
 
     if texto.strip(" ???!.") in saludos:
         return (
-            "?Hola! Soy el asistente tur?stico de Turismo Per?. "
+            "Hola! Soy el asistente turistico de Turismo Peru. "
             "Puedo ayudarte a descubrir destinos, conocer lugares "
             "y encontrar informaci?n para tus viajes. ?Qu? te gustar?a conocer?"
         )
@@ -550,7 +550,7 @@ def generar_respuesta(mensaje):
     if any(expresion in texto for expresion in expresiones_poco_conocidos):
         session["asistente_busqueda_poco_conocidos"] = True
         return (
-            "?Claro! Puedo ayudarte a descubrir lugares poco conocidos del Per?. "
+            "Claro! Puedo ayudarte a descubrir lugares poco conocidos del Peru. "
             "?En qu? regi?n te gustar?a buscar? Tambi?n puedes indicarme qu? "
             "tipo de experiencia prefieres: naturaleza, cultura, aventura o playas."
         )

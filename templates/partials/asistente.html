@@ -1,0 +1,81 @@
+<div id="turismo-chat">
+    <button
+        id="turismo-chat-toggle"
+        type="button"
+        aria-label="Abrir asistente virtual"
+        aria-expanded="false"
+        aria-controls="turismo-chat-panel">
+        <span aria-hidden="true">✦</span>
+        <span class="chat-toggle-text">Asistente</span>
+    </button>
+
+    <section
+        id="turismo-chat-panel"
+        class="chat-panel"
+        aria-label="Asistente virtual de Turismo Perú"
+        hidden>
+
+        <header class="chat-header">
+            <div class="chat-header-info">
+                <div class="chat-avatar" aria-hidden="true">✦</div>
+                <div>
+                    <h2>Asistente Turismo Perú</h2>
+                    <p>Tu guía virtual de viajes</p>
+                </div>
+            </div>
+
+            <button
+                id="turismo-chat-close"
+                type="button"
+                aria-label="Cerrar asistente">×</button>
+        </header>
+
+        <div
+            id="turismo-chat-messages"
+            class="chat-messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions">
+
+            <div class="chat-message assistant-message">&#161;Hola! Bienvenido a Turismo Per&#250;. &#191;Qu&#233; destino tur&#237;stico te gustar&#237;a conocer?</div>
+        </div>
+
+        <div
+            id="turismo-chat-status"
+            class="chat-status"
+            aria-live="polite"></div>
+
+        <form id="turismo-chat-form" class="chat-form">
+            <label class="sr-only" for="turismo-chat-input">
+                Escribe tu pregunta
+            </label>
+
+            <textarea
+                id="turismo-chat-input"
+                maxlength="500"
+                rows="1"
+                placeholder="Escribe tu pregunta..."
+                required></textarea>
+
+            <button
+                id="turismo-chat-send"
+                type="submit"
+                aria-label="Enviar mensaje">Enviar</button>
+        </form>
+
+        <p class="chat-privacy">
+            Este chat utiliza inteligencia artificial. Tus mensajes se envían
+            a un proveedor externo para generar respuestas. Evita compartir
+            datos personales. Verifica los horarios, precios y condiciones
+            con fuentes oficiales.
+        </p>
+    </section>
+</div>
+
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/asistente.css') }}">
+
+<script
+    src="{{ url_for('static', filename='js/asistente.js') }}"
+    defer></script>

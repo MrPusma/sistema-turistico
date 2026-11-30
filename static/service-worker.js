@@ -1,4 +1,4 @@
-const CACHE_NAME = "turismo-peru-v1";
+const CACHE_NAME = "turismo-peru-v2-asistente";
 
 const ARCHIVOS_INICIALES = [
     "/static/icons/icon-192.png",

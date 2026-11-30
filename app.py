@@ -18,6 +18,7 @@ from functools import wraps
 from dotenv import load_dotenv
 
 from conexion import obtener_conexion
+from asistente import asistente_bp
 
 
 # =====================================
@@ -27,6 +28,8 @@ from conexion import obtener_conexion
 load_dotenv()
 
 app = Flask(__name__)
+
+app.register_blueprint(asistente_bp)
 
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 

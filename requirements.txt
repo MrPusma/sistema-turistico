@@ -13,3 +13,7 @@ WTForms==3.3.2
 gunicorn==23.0.0
 cloudinary==1.47.0
 openai==3.60.0
+
+requests==2.34.2
+beautifulsoup4==4.15.0
+pypdf==7.2.0

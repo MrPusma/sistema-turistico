@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca de conocimiento | Turismo Perú</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f4;
+            color: #26332e;
+        }
+
+        header {
+            background: #087f5b;
+            color: white;
+            padding: 24px;
+        }
+
+        header h1 {
+            margin: 0 0 8px;
+        }
+
+        header p {
+            margin: 0;
+        }
+
+        .contenedor {
+            width: 94%;
+            max-width: 1250px;
+            margin: 25px auto;
+        }
+
+        .navegacion {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .navegacion a {
+            background: #087f5b;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        .seccion {
+            background: white;
+            padding: 22px;
+            margin-bottom: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.07);
+        }
+
+        h2 {
+            color: #087f5b;
+            margin-top: 0;
+        }
+
+        h3 {
+            margin-top: 24px;
+            color: #315c4b;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 6px;
+            font-weight: bold;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5d1;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        textarea {
+            min-height: 75px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            padding: 10px 15px;
+            margin: 5px 4px 5px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            background: #087f5b;
+            font-weight: bold;
+        }
+
+        button:hover {
+            opacity: .88;
+        }
+
+        .rechazar {
+            background: #b83232;
+        }
+
+        .procesar {
+            background: #2366a8;
+        }
+
+        .mensaje {
+            background: #e2f3e9;
+            border-left: 4px solid #087f5b;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e7e3;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #e8f2ee;
+        }
+
+        .estado {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            background: #edf0ef;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .contenido-fragmento {
+            white-space: pre-wrap;
+            max-width: 650px;
+            overflow-wrap: anywhere;
+            line-height: 1.5;
+            background: #f7faf8;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .form-revision {
+            min-width: 220px;
+        }
+
+        .vacio {
+            color: #66736c;
+            padding: 15px 0;
+        }
+
+        .volver {
+            display: inline-block;
+            margin-top: 15px;
+            color: #087f5b;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #66736c;
+        }
+
+        @media (max-width: 650px) {
+            header {
+                padding: 18px;
+            }
+
+            .contenedor {
+                width: 96%;
+            }
+
+            .seccion {
+                padding: 15px;
+            }
+
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>📚 Biblioteca de conocimiento</h1>
+    <p>Administración y revisión de fuentes documentales de Turismo Perú</p>
+</header>
+
+<main class="contenedor">
+
+    <nav class="navegacion">
+        <a href="/admin">← Panel principal</a>
+        <a href="#fuentes">Fuentes</a>
+        <a href="#documentos">Documentos</a>
+        <a href="#fragmentos">Fragmentos</a>
+        <a href="#historial">Historial</a>
+    </nav>
+
+    {% with mensajes = get_flashed_messages() %}
+        {% if mensajes %}
+            {% for mensaje in mensajes %}
+                <div class="mensaje">{{ mensaje }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+
+    <!-- REGISTRO Y REVISION DE FUENTES -->
+
+    <section class="seccion" id="fuentes">
+
+        <h2>1. Registrar una fuente de conocimiento</h2>
+
+        <p>
+            Registra documentos y páginas de instituciones permitidas.
+            Toda fuente queda pendiente hasta que un administrador la revise.
+        </p>
+
+        <form method="POST">
+
+            <input type="hidden" name="accion" value="registrar_fuente">
+
+            <label>Institución responsable</label>
+            <input
+                type="text"
+                name="institucion"
+                maxlength="255"
+                required
+                placeholder="Ejemplo: UNESCO"
+            >
+
+            <label>Título de la fuente</label>
+            <input
+                type="text"
+                name="titulo"
+                maxlength="500"
+                required
+                placeholder="Título del documento o página"
+            >
+
+            <label>URL oficial</label>
+            <input
+                type="url"
+                name="url"
+                required
+                placeholder="https://www.unesco.org/..."
+            >
+
+            <label>Tipo de fuente</label>
+            <select name="tipo_fuente" required>
+                <option value="">Seleccionar tipo</option>
+                <option value="pagina_web">Página web</option>
+                <option value="pdf">Documento PDF</option>
+                <option value="libro">Libro</option>
+                <option value="informe">Informe</option>
+                <option value="documento_historico">Documento histórico</option>
+            </select>
+
+            <label>Licencia o condiciones de uso</label>
+            <textarea
+                name="licencia"
+                maxlength="255"
+                required
+                placeholder="Indica la licencia o las condiciones de uso verificadas"
+            ></textarea>
+
+            <button type="submit">Registrar fuente</button>
+
+        </form>
+
+        <h3>Fuentes registradas</h3>
+
+        {% if fuentes %}
+
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Institución y título</th>
+                            <th>Tipo</th>
+                            <th>Licencia</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for fuente in fuentes %}
+                            <tr>
+                                <td>{{ fuente.id_fuente }}</td>
+
+                                <td>
+                                    <strong>{{ fuente.institucion }}</strong><br>
+                                    {{ fuente.titulo }}<br>
+                                    <a href="{{ fuente.url }}" target="_blank" rel="noopener noreferrer">
+                                        Consultar fuente
+                                    </a>
+                                </td>
+
+                                <td>{{ fuente.tipo_fuente }}</td>
+
+                                <td>{{ fuente.licencia }}</td>
+
+                                <td>
+                                    <span class="estado">{{ fuente.estado }}</span>
+                                </td>
+
+                                <td>
+                                    {% if fuente.estado == 'pendiente' %}
+
+                                        <form method="POST" class="form-revision">
+                                            <input type="hidden" name="id_fuente" value="{{ fuente.id_fuente }}">
+
+                                            <textarea
+                                                name="observaciones"
+                                                maxlength="5000"
+                                                placeholder="Observaciones de revisión"
+                                            ></textarea>
+
+                                            <button name="accion" value="aprobar_fuente">
+                                                Aprobar
+                                            </button>
+
+                                            <button
+                                                class="rechazar"
+                                                name="accion"
+                                                value="rechazar_fuente"
+                                            >
+                                                Rechazar
+                                            </button>
+                                        </form>
+
+                                    {% elif fuente.estado == 'aprobada' and not fuente.tiene_documento %}
+
+                                        <form method="POST">
+                                            <input type="hidden" name="accion" value="procesar_documento">
+                                            <input type="hidden" name="id_fuente" value="{{ fuente.id_fuente }}">
+
+                                            <button class="procesar" type="submit">
+                                                Extraer documento
+                                            </button>
+                                        </form>
+
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+            <p class="vacio">Todavía no hay fuentes registradas.</p>
+        {% endif %}
+
+    </section>
+
+
+    <!-- DOCUMENTOS -->
+
+    <section class="seccion" id="documentos">
+
+        <h2>2. Documentos extraídos</h2>
+
+        <p>
+            Los documentos extraídos permanecen pendientes hasta su aprobación.
+        </p>
+
+        {% if documentos %}
+
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Documento</th>
+                            <th>Fuente</th>
+                            <th>Tipo</th>
+                            <th>Contenido</th>
+                            <th>Estado</th>
+                            <th>Revisión</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for documento in documentos %}
+                            <tr>
+                                <td>{{ documento.id_documento }}</td>
+                                <td>{{ documento.titulo }}</td>
+                                <td>{{ documento.titulo_fuente }}</td>
+                                <td>{{ documento.tipo_contenido }}</td>
+                                <td>{{ documento.longitud_contenido }} caracteres</td>
+                                <td>
+                                    <span class="estado">{{ documento.estado }}</span>
+                                </td>
+
+                                <td>
+                                    {% if documento.estado == 'pendiente' %}
+
+                                        <form method="POST" class="form-revision">
+                                            <input
+                                                type="hidden"
+                                                name="id_documento"
+                                                value="{{ documento.id_documento }}"
+                                            >
+
+                                            <textarea
+                                                name="observaciones"
+                                                maxlength="5000"
+                                                placeholder="Observaciones"
+                                            ></textarea>
+
+                                            <button name="accion" value="aprobar_documento">
+                                                Aprobar
+                                            </button>
+
+                                            <button
+                                                class="rechazar"
+                                                name="accion"
+                                                value="rechazar_documento"
+                                            >
+                                                Rechazar
+                                            </button>
+                                        </form>
+
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+            <p class="vacio">Todavía no hay documentos extraídos.</p>
+        {% endif %}
+
+    </section>
+
+
+    <!-- FRAGMENTOS -->
+
+    <section class="seccion" id="fragmentos">
+
+        <h2>3. Fragmentos pendientes de revisión</h2>
+
+        <p>
+            Cada fragmento debe revisarse antes de formar parte del conocimiento
+            que utilizará el asistente turístico.
+        </p>
+
+        {% if fragmentos %}
+
+            {% for fragmento in fragmentos %}
+
+                <article class="seccion">
+
+                    <h3>
+                        Fragmento {{ fragmento.numero_fragmento }}
+                        — ID {{ fragmento.id_fragmento }}
+                    </h3>
+
+                    <p>
+                        <strong>Documento:</strong>
+                        {{ fragmento.titulo_documento }}
+                    </p>
+
+                    <p>
+                        <strong>Palabras:</strong>
+                        {{ fragmento.cantidad_palabras }}
+                    </p>
+
+                    <div class="contenido-fragmento">{{ fragmento.contenido }}</div>
+
+                    <form method="POST" class="form-revision">
+
+                        <input
+                            type="hidden"
+                            name="id_fragmento"
+                            value="{{ fragmento.id_fragmento }}"
+                        >
+
+                        <label>Observaciones</label>
+
+                        <textarea
+                            name="observaciones"
+                            maxlength="5000"
+                            placeholder="Observaciones de revisión"
+                        ></textarea>
+
+                        <button name="accion" value="aprobar_fragmento">
+                            Aprobar fragmento
+                        </button>
+
+                        <button
+                            class="rechazar"
+                            name="accion"
+                            value="rechazar_fragmento"
+                        >
+                            Rechazar fragmento
+                        </button>
+
+                    </form>
+
+                </article>
+
+            {% endfor %}
+
+        {% else %}
+            <p class="vacio">No hay fragmentos pendientes de revisión.</p>
+        {% endif %}
+
+    </section>
+
+
+    <!-- HISTORIAL DE AUDITORIA -->
+
+    <section class="seccion" id="historial">
+
+        <h2>4. Historial de revisiones</h2>
+
+        <p>
+            Registro permanente de las decisiones realizadas por los administradores.
+        </p>
+
+        {% if revisiones %}
+
+            <div class="tabla-contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tipo</th>
+                            <th>ID del elemento</th>
+                            <th>Administrador</th>
+                            <th>Decisión</th>
+                            <th>Observaciones</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for revision in revisiones %}
+                            <tr>
+                                <td>{{ revision.id_revision }}</td>
+                                <td>{{ revision.tipo_objeto }}</td>
+                                <td>{{ revision.id_objeto }}</td>
+                                <td>{{ revision.nombre_admin }}</td>
+                                <td>{{ revision.decision }}</td>
+                                <td>{{ revision.observaciones or 'Sin observaciones' }}</td>
+                                <td>{{ revision.fecha_revision }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+            <p class="vacio">Todavía no hay revisiones registradas.</p>
+        {% endif %}
+
+    </section>
+
+    <a class="volver" href="/admin">← Volver al panel administrativo</a>
+
+</main>
+
+<footer>
+    Turismo Perú — Administración de la biblioteca de conocimiento
+</footer>
+
+</body>
+</html>

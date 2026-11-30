@@ -475,7 +475,9 @@
         <a href="#registrar">Registrar destino</a>
         <a href="#alertas">Administrar alertas</a>
         <a href="#moderacion">Revisar fotografías</a>
+        <a href="#asistente">🤖 Revisar preguntas del asistente</a>
         <a href="#galeria">Administrar fotografías</a>
+        <a href="/admin/biblioteca">Biblioteca de conocimiento</a>
         <a href="/logout">Cerrar sesión</a>
     </nav>
 </header>
@@ -905,6 +907,170 @@
                     Cuando los turistas compartan fotografías,
                     aparecerán aquí para su revisión.
                 </p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <hr class="separador">
+
+
+    <!-- PREGUNTAS PENDIENTES DEL ASISTENTE -->
+
+    <section class="seccion" id="asistente">
+
+        <h2>🤖 Preguntas pendientes del asistente</h2>
+
+        <div class="nota">
+            Revisa las preguntas que el asistente turístico todavía no puede responder.
+            Escribe una respuesta verificada para incorporarla a su conocimiento.
+            Las respuestas solo estarán disponibles después de tu aprobación.
+        </div>
+
+        {% if preguntas_ia_pendientes %}
+
+            {% for pregunta in preguntas_ia_pendientes %}
+
+                <article style="
+                    background: white;
+                    border: 1px solid #dce5e1;
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin: 18px 0;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+                ">
+
+                    <span class="etiqueta-pendiente">
+                        PENDIENTE DE REVISIÓN
+                    </span>
+
+                    <p style="margin-top: 12px;">
+                        <strong>Turista:</strong>
+                        {{ pregunta.nombre_usuario or 'Visitante' }}
+                    </p>
+
+                    <p>
+                        <strong>Fecha:</strong>
+                        {{ pregunta.fecha_registro or 'Sin fecha' }}
+                    </p>
+
+                    <div style="
+                        background: #f0f7f4;
+                        border-radius: 8px;
+                        padding: 14px;
+                        margin: 14px 0;
+                    ">
+                        <strong>Pregunta recibida:</strong>
+                        <p style="margin-top: 8px; overflow-wrap: anywhere;">
+                            {{ pregunta.pregunta }}
+                        </p>
+                    </div>
+
+                    <form action="{{ url_for('admin') }}" method="POST">
+
+                        <input
+                            type="hidden"
+                            name="accion"
+                            value="aprobar_pregunta"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="id_pregunta"
+                            value="{{ pregunta.id_pregunta }}"
+                        >
+
+                        <label>
+                            <strong>Categoría de la respuesta:</strong>
+                        </label>
+
+                        <select
+                            name="id_intencion"
+                            required
+                            style="
+                                display: block;
+                                width: 100%;
+                                box-sizing: border-box;
+                                padding: 12px;
+                                margin: 10px 0;
+                                border: 1px solid #cbd5d1;
+                                border-radius: 8px;
+                            "
+                        >
+                            <option value="">Selecciona una categoría</option>
+
+                            {% for intencion in intenciones_ia %}
+                                <option value="{{ intencion.id_intencion }}">
+                                    {{ intencion.nombre }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        <label>
+                            <strong>Respuesta oficial del asistente:</strong>
+                        </label>
+
+                        <textarea
+                            name="respuesta"
+                            required
+                            maxlength="5000"
+                            rows="5"
+                            placeholder="Escribe aquí una respuesta clara y verificada..."
+                            style="
+                                display: block;
+                                width: 100%;
+                                box-sizing: border-box;
+                                padding: 12px;
+                                margin: 10px 0;
+                                border: 1px solid #cbd5d1;
+                                border-radius: 8px;
+                                resize: vertical;
+                            "
+                        ></textarea>
+
+                        <button type="submit">
+                            Aprobar y guardar respuesta
+                        </button>
+
+                    </form>
+
+                    <form
+                        action="{{ url_for('admin') }}"
+                        method="POST"
+                        onsubmit="return confirm('¿Seguro que deseas rechazar esta pregunta?');"
+                        style="margin-top: 12px;"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="accion"
+                            value="rechazar_pregunta"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="id_pregunta"
+                            value="{{ pregunta.id_pregunta }}"
+                        >
+
+                        <button
+                            type="submit"
+                            style="background: #991b1b;"
+                        >
+                            Rechazar pregunta
+                        </button>
+
+                    </form>
+
+                </article>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="nota">
+                No hay preguntas pendientes de revisión.
             </div>
 
         {% endif %}

@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 
 from conexion import obtener_conexion
 from asistente import asistente_bp
+from biblioteca_rutas import biblioteca_bp
 
 
 # =====================================
@@ -30,6 +31,7 @@ load_dotenv()
 app = Flask(__name__)
 
 app.register_blueprint(asistente_bp)
+app.register_blueprint(biblioteca_bp)
 
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 
@@ -1095,6 +1097,7 @@ def admin():
     if request.method == "POST":
 
         accion = request.form.get("accion", "registrar")
+        ancla_redireccion = "#asistente" if accion in ("aprobar_pregunta", "rechazar_pregunta") else ""
 
         conexion = obtener_conexion()
 
@@ -1102,7 +1105,7 @@ def admin():
 
             flash("No se pudo conectar con MySQL.")
 
-            return redirect(url_for("admin"))
+            return redirect(url_for("admin") + ancla_redireccion)
 
         cursor = None
 
@@ -1233,6 +1236,110 @@ def admin():
                     "¡Estado del destino actualizado correctamente!"
                 )
 
+            elif accion == "aprobar_pregunta":
+
+                id_pregunta = request.form.get("id_pregunta", type=int)
+                id_intencion = request.form.get("id_intencion", type=int)
+                respuesta = request.form.get("respuesta", "").strip()
+
+                if not id_pregunta or id_pregunta <= 0:
+                    flash("La pregunta seleccionada no es válida.")
+
+                elif not respuesta or len(respuesta) > 5000:
+                    flash("Escribe una respuesta de hasta 5000 caracteres.")
+
+                elif not id_intencion or id_intencion <= 0:
+                    flash("Selecciona una categoría válida.")
+
+                else:
+                    cursor.execute("""
+                        SELECT 1
+                        FROM intenciones_ia
+                        WHERE id_intencion = %s
+                          AND activa = TRUE
+                    """, (id_intencion,))
+
+                    if not cursor.fetchone():
+                        flash("La categoría seleccionada no existe o está inactiva.")
+
+                    else:
+                        cursor.execute("""
+                            SELECT pregunta
+                            FROM preguntas_ia
+                            WHERE id_pregunta = %s
+                              AND estado = 'pendiente'
+                            FOR UPDATE
+                        """, (id_pregunta,))
+
+                        pregunta = cursor.fetchone()
+
+                        if not pregunta:
+                            flash("La pregunta ya fue revisada o no existe.")
+
+                        else:
+                            cursor.execute("""
+                                SELECT id_respuesta
+                                FROM respuestas_ia
+                                WHERE id_pregunta = %s
+                                LIMIT 1
+                            """, (id_pregunta,))
+
+                            respuesta_existente = cursor.fetchone()
+
+                            if respuesta_existente:
+                                flash("Esta pregunta ya tiene una respuesta registrada.")
+
+                            else:
+                                pregunta_base = pregunta[0][:500]
+
+                                cursor.execute("""
+                                    INSERT INTO respuestas_ia
+                                    (id_pregunta, id_intencion, pregunta_base,
+                                     respuesta, aprobada)
+                                    VALUES (%s, %s, %s, %s, TRUE)
+                                """, (
+                                    id_pregunta,
+                                    id_intencion,
+                                    pregunta_base,
+                                    respuesta
+                                ))
+
+                                cursor.execute("""
+                                    UPDATE preguntas_ia
+                                    SET estado = 'aprobada'
+                                    WHERE id_pregunta = %s
+                                      AND estado = 'pendiente'
+                                """, (id_pregunta,))
+
+                                if cursor.rowcount != 1:
+                                    raise Exception(
+                                        "No se pudo actualizar el estado de la pregunta."
+                                    )
+
+                                conexion.commit()
+                                flash("¡Respuesta aprobada y añadida al conocimiento del asistente!")
+
+            elif accion == "rechazar_pregunta":
+
+                id_pregunta = request.form.get("id_pregunta", type=int)
+
+                if not id_pregunta or id_pregunta <= 0:
+                    flash("La pregunta seleccionada no es válida.")
+
+                else:
+                    cursor.execute("""
+                        UPDATE preguntas_ia
+                        SET estado = 'rechazada'
+                        WHERE id_pregunta = %s
+                          AND estado = 'pendiente'
+                    """, (id_pregunta,))
+
+                    if cursor.rowcount == 1:
+                        conexion.commit()
+                        flash("La pregunta fue rechazada.")
+                    else:
+                        flash("La pregunta ya fue revisada o no existe.")
+
             else:
 
                 flash("La operación solicitada no es válida.")
@@ -1254,7 +1361,7 @@ def admin():
 
             conexion.close()
 
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin") + ancla_redireccion)
 
     # =====================================
     # MOSTRAR DESTINOS Y ESTADÍSTICAS
@@ -1283,7 +1390,9 @@ def admin():
             ultimos_destinos=[],
             imagenes_por_destino={},
             destinos_mas_visitados=[],
-            fotos_pendientes=[]
+            fotos_pendientes=[],
+            preguntas_ia_pendientes=[],
+            intenciones_ia=[]
         )
 
     cursor = None
@@ -1421,6 +1530,33 @@ def admin():
 
         fotos_pendientes = cursor.fetchall()
 
+        # PREGUNTAS PENDIENTES DEL ASISTENTE
+
+        cursor.execute("""
+            SELECT
+                p.id_pregunta,
+                p.id_usuario,
+                p.pregunta,
+                p.fecha_registro,
+                u.nombre AS nombre_usuario
+            FROM preguntas_ia p
+            LEFT JOIN usuarios u
+                ON p.id_usuario = u.id_usuario
+            WHERE p.estado = 'pendiente'
+            ORDER BY p.fecha_registro ASC
+        """)
+
+        preguntas_ia_pendientes = cursor.fetchall()
+
+        cursor.execute("""
+            SELECT id_intencion, nombre
+            FROM intenciones_ia
+            WHERE activa = TRUE
+            ORDER BY id_intencion ASC
+        """)
+
+        intenciones_ia = cursor.fetchall()
+
         # CONSTRUIR ESTADÍSTICAS
 
         estadisticas = {
@@ -1440,7 +1576,9 @@ def admin():
             ultimos_destinos=ultimos_destinos,
             imagenes_por_destino=imagenes_por_destino,
             destinos_mas_visitados=destinos_mas_visitados,
-            fotos_pendientes=fotos_pendientes
+            fotos_pendientes=fotos_pendientes,
+            preguntas_ia_pendientes=preguntas_ia_pendientes,
+            intenciones_ia=intenciones_ia
         )
 
     except Exception as error:
@@ -1459,7 +1597,9 @@ def admin():
             ultimos_destinos=[],
             imagenes_por_destino={},
             destinos_mas_visitados=[],
-            fotos_pendientes=[]
+            fotos_pendientes=[],
+            preguntas_ia_pendientes=[],
+            intenciones_ia=[]
         )
 
     finally:

@@ -1,12 +1,13 @@
 import os
 import io
+import xml.etree.ElementTree as ET
 
 import cloudinary
 import cloudinary.uploader
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, session, abort, jsonify, send_from_directory
+    url_for, flash, session, abort, jsonify, send_from_directory, Response
 )
 
 from werkzeug.security import (
@@ -122,6 +123,95 @@ def assetlinks():
 # =====================================
 # VERIFICACION DE GOOGLE SEARCH CONSOLE
 # =====================================
+
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    conexion = obtener_conexion()
+
+    if not conexion:
+        return Response(
+            "No se pudo consultar el cat?logo.",
+            status=503,
+            mimetype="text/plain"
+        )
+
+    cursor = None
+
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT id_destino
+            FROM destinos
+            WHERE COALESCE(estado, 'disponible') != 'clausurado'
+            ORDER BY id_destino ASC
+        """)
+
+        destinos_publicos = cursor.fetchall()
+
+        namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+        ET.register_namespace("", namespace)
+
+        urlset = ET.Element(f"{{{namespace}}}urlset")
+
+        urls = [
+            "https://sistema-turistico.onrender.com/",
+            "https://sistema-turistico.onrender.com/destinos"
+        ]
+
+        urls.extend(
+            f"https://sistema-turistico.onrender.com/destino/{destino['id_destino']}"
+            for destino in destinos_publicos
+        )
+
+        for url in urls:
+            elemento_url = ET.SubElement(
+                urlset,
+                f"{{{namespace}}}url"
+            )
+            ET.SubElement(
+                elemento_url,
+                f"{{{namespace}}}loc"
+            ).text = url
+
+        contenido_xml = ET.tostring(
+            urlset,
+            encoding="utf-8",
+            xml_declaration=True
+        )
+
+        return Response(
+            contenido_xml,
+            mimetype="application/xml"
+        )
+
+    except Exception as error:
+        print("Error al generar sitemap:", error)
+        return Response(
+            "Error al generar sitemap.",
+            status=500,
+            mimetype="text/plain"
+        )
+
+    finally:
+        if cursor:
+            cursor.close()
+        conexion.close()
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    contenido = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Sitemap: https://sistema-turistico.onrender.com/sitemap.xml\n"
+    )
+
+    return Response(
+        contenido,
+        mimetype="text/plain"
+    )
 
 @app.route("/google49be19894b7c3eda.html")
 def google_site_verification():
